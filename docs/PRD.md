@@ -1,12 +1,14 @@
 # InSite Weather: Product Requirements
 
-**Status:** Draft v0.3 · **Updated:** 2026-12-10 · **Technical design:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) · **Roadmap:** [ROADMAP.md](./ROADMAP.md)
+**Status:** Draft v0.4 · **Updated:** 2026-12-10 · **Technical design:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) · **Roadmap:** [ROADMAP.md](./ROADMAP.md)
 
 † = assumption not in the original brief; needs confirmation.
 
 ## 1. Summary
 
 InSite Weather texts industrial site operators **before** weather turns into a pollution problem. A user enters a site address, pollution concerns (dust, stormwater), phone and email. The system watches National Weather Service (NWS) forecasts and texts a recommended action ahead of risky conditions. The user replies `WATERED` or `SWEPT`, which stops further alerts for that event and creates a timestamped compliance record.
+
+Longer term, neighbors can report dust or mud they see (§6.8). The system checks each report against the weather, tells the operator right away when it matches, and tightens that site's alerts. The goal is a product that municipalities can require facilities to use.†
 
 ## 2. Problem
 
@@ -19,6 +21,8 @@ InSite Weather texts industrial site operators **before** weather turns into a p
 ## 3. Users
 
 **Primary user: the site operator** (e.g., quarry operations manager). Sees permit conditions as a drag on efficiency but badly wants to avoid citations. Has low web skills and texts all day. Knows the site completely.
+
+**Later users (§6.8):** neighbors who file community reports, usually from a phone and often only once; and regulators, who get a read-only view of reports, outcomes and responses for facilities in their area.
 
 Design principles:
 - **SMS first.** Every core action works by text alone; the web app is for setup and records.
@@ -49,7 +53,7 @@ Design principles:
 
 **Should have:** downloadable records (PDF/CSV) via log-in; adjustable sensitivity (high only vs. moderate + high); email copies of alerts; site operating days†; weather map; **site assessment v1** (§6.7): automatic map of neighbors and sensitive receptors, wind directions that carry dust toward them, and dust thresholds that tighten for those winds†.
 
-**Later:** payments and subscriptions; **on-site weather station calibration** (learn how site conditions differ from the area forecast because of terrain, waterbodies and so on, then adjust alerts per site); **site assessment v2** (§6.7): site boundary from parcel records, AI sketch of haul roads and stockpiles from aerial imagery, complaint replay, change checks; multiple sites and recipients; more concerns.
+**Later:** payments and subscriptions; **on-site weather station calibration** (learn how site conditions differ from the area forecast because of terrain, waterbodies and so on, then adjust alerts per site); **site assessment v2** (§6.7): site boundary from parcel records, AI sketch of haul roads and stockpiles from aerial imagery, replay of past problem dates, change checks; **community reports** (§6.8) and a read-only regulator view; multiple sites and recipients; more concerns.
 
 **Out of scope:** permit interpretation, sampling or inspection tracking, non-US sites, native apps.
 
@@ -95,12 +99,12 @@ Sensitivity setting: **Standard** alerts on high only; **Cautious** alerts on mo
 - A valid reply logs the action, stops alerts for that event and sends a confirmation with a record ID.
 - If the reply is ambiguous or doesn't match an open event, answer with the open events and valid keywords.
 - `STOP` / `START` / `HELP` follow carrier rules. `RECORDS` texts back a secure link.†
-- `COMPLAINT` (any time, with an optional note) logs a dust complaint with its time and the site's weather at that time (§6.7).†
+- `REPORT` (any time, with an optional note) logs a community report the operator received by phone or in person. It goes through the same check as reports neighbors file themselves (§6.8).†
 
 ### 6.5 Compliance records
 
 - Each entry holds: site, concern, event window, the triggering forecast values and their source time, any receptor rule that applied (§6.7), alerts sent, the reply (keyword, note, time), and the observed outcome (observed / not observed / indeterminate).
-- Complaints logged with `COMPLAINT` are entries too, with the weather at the time.
+- Community reports (§6.8) are entries too, with their check, outcome and any operator response. The facility can't delete them or change their outcome.
 - Records are append-only (corrections are new entries), stored in UTC and shown in site time.
 - Compliance records exist only for events that triggered an alert. They are kept permanently, including after cancellation.
 - Inputs to decisions *not* to alert are temporary. During the pilot all data is kept; after the pilot, raw weather data is kept for 5 days, and alert accuracy is kept only as daily totals.
@@ -108,7 +112,7 @@ Sensitivity setting: **Standard** alerts on high only; **Cautious** alerts on mo
 
 ### 6.6 Weather data
 
-Pull for each site, at least hourly, covering at least 5 days ahead: wind speed, gust and direction; precipitation amount and probability; max/min temperature; relative humidity. Pull the same parameters as current observations and as **observed daily summaries** from the nearest NWS station. The data drives alerts, post-event verification and the map. The forecast and observed values behind each alert are copied into its compliance record, so raw data can be deleted on schedule (§6.5). For the site assessment (§6.7), also pull the site's hourly wind history from NOAA's URMA analysis, to build its wind rose and to replay complaint dates.
+Pull for each site, at least hourly, covering at least 5 days ahead: wind speed, gust and direction; precipitation amount and probability; max/min temperature; relative humidity. Pull the same parameters as current observations and as **observed daily summaries** from the nearest NWS station. The data drives alerts, post-event verification and the map. The forecast and observed values behind each alert are copied into its compliance record, so raw data can be deleted on schedule (§6.5). For the site assessment (§6.7), also pull the site's hourly wind history from NOAA's URMA analysis, to build its wind rose and to replay past problem dates. Community reports (§6.8) also need the current wind from NOAA's real-time analysis (RTMA) and the nearest station.
 
 ### 6.7 Site assessment and site-specific thresholds
 
@@ -139,14 +143,14 @@ In v1, before the site boundary and on-site sources are mapped, distances and di
 - Alerts name the receptor and, once on-site sources are mapped, where to act: "Dry, gusty south winds Thu 10am–6pm blow toward the Maple Ridge homes, 0.4 mi N. Water the north haul road by 9am. Reply WATERED."
 - v2: sites that drain to a nearby stream or an impaired water get stormwater alerts at the moderate tier by default.†
 
-**Complaints and feedback**
-- `COMPLAINT` texts are logged with the time and the site's weather at that time (§6.4).
-- On the web app, the user can describe past complaints in plain words ("complaints on June 3 and 17 from the houses on Elm"). The system turns that into dates and places, replays the site's weather for those times, and suggests rule changes for the user to accept. (v2)
+**Community reports and feedback**
+- Reports from neighbors (§6.8), and those the operator logs with `REPORT` (§6.4), feed this section's rules.
+- On the web app, the user can describe past problems in plain words ("neighbors on Elm called about dust on June 3 and 17"). The system turns that into dates and places, replays the site's weather for those times, and suggests rule changes for the user to accept. (v2)
 - After a high-tier dust event toward a receptor, at most one follow-up text asks whether dust left the site. It counts toward the weekly text limit (§4).†
 - Later: check nearby public air sensors (e.g., PurpleAir) for downwind spikes. These sensors undercount coarse dust, so treat a spike as supporting evidence only.
 
 **Where AI is used**
-- **AI:** reading aerial imagery to draft the on-site sketch; turning the user's description of complaints into dates and places; writing findings and alert wording in plain language.
+- **AI:** reading aerial imagery to draft the on-site sketch; turning the user's description of past problems into dates and places; checking report photos (§6.8); writing findings and alert wording in plain language.
 - **Plain code:** every weather pull, distance, direction and threshold decision, so each alert can be explained and reproduced from its record.
 
 **Keeping it current:** re-run the assessment when new NAIP imagery comes out for the state. In v2, a monthly check of free Sentinel-2 satellite images flags new bare ground or new housing for review.†
@@ -157,11 +161,57 @@ In v1, before the site boundary and on-site sources are mapped, distances and di
 - Overture's buildings layer is under a share-alike license (ODbL): fine for internal analysis, but check its terms before exporting derived data.
 - A possible later output: a draft dust control plan (receptor table, wind rose, controls) generated from the assessment.
 
+### 6.8 Community reports†
+
+Neighbors can tell InSite when they see dust or mud coming from a site. The system checks each report against the weather and the reporter's position relative to the site. When the report matches, it tells the operator at once and uses it to tune that site's alerts. This is the feature that could let a municipality require InSite: neighbors get a way to be heard, the regulator gets a record, and the facility gets a fair, consistent check.
+
+**Naming.** The product calls these "community reports", and the public button reads "Report dust or mud". Never use "complaint", "confirmed", "legitimate" or "rejected".
+
+**Filing a report**
+1. Entry points: a QR code and short link on the site's entrance sign, a text number, and a web form. Where rules already require an entrance sign (e.g., Maricopa County Rule 310 for dust-permit sites of 5 acres or more), the code goes on that sign.
+2. The reporter picks what they see: dust in the air, dust settling on property, mud or debris on the road, or muddy water leaving the site. They say whether it's happening now or when it happened, confirm their location on a map, and can add a photo.
+3. The reporter's phone number is verified to stop spam. A name is optional.
+4. The reporter gets a receipt right away, then the outcome: what the check found, when the operator was told, and any action the operator logged.
+
+**Automatic check (within 5 minutes†)**
+
+| Check | Dust | Mud, debris or runoff |
+|---|---|---|
+| Path | Wind blew from the site toward the reporter at some point in the previous 60 minutes: direction within ±30° and speed at least 8 mph† | Reporter is downhill or downstream of the site, or on a road leading from the site exit |
+| Conditions | Wind strong enough to lift dust; no meaningful rain in the prior 24 h† | Rain at the site in the prior 24 h, or within operating hours (track-out) |
+| Site activity | Operating hours, any open dust alert, and whether `WATERED` was logged | Any open stormwater alert, and whether `SWEPT` was logged |
+| Other sources | Other mines, construction sites, unpaved roads or fields upwind of the reporter (§6.7 data) | Other sites that drain or exit toward the reporter |
+| Corroboration | Other reports nearby within 60 minutes; AI check of the photo; downwind air sensors; site camera (later) | Other reports; AI check of the photo |
+
+Wind comes from NOAA's real-time analysis (RTMA) and the nearest station. The check is re-run when the later analysis (URMA) arrives about 6 hours afterward, and any changed outcome is logged as a new entry.
+
+**Outcomes:** *matches site conditions*, *partly matches*, *doesn't match*, or *not enough data*. Points per check follow a published scoring method. "Doesn't match" is not a judgment on the reporter: the dust or mud may have come from somewhere else.
+
+**What happens next**
+- **Matches and still happening:** the operator gets a text at once: "A neighbor 0.4 mi N reported dust at 2:15 pm. Winds are S 18 mph now. Water the north haul road. Reply WATERED." This responds to something observed, so it doesn't count toward the weekly alert limit (§4).†
+- **Every report** and its check go into the compliance record (§6.5). The operator can add a response note but can't delete a report or change its outcome.
+
+**How reports change alerts**
+- A matched report tightens the dust rule for that wind direction (§6.7) for 60 days.† It can also move alerts earlier in the day or name the on-site area to treat.
+- Two or more matched reports from the same direction within 12 months make the change permanent.†
+- The operator is told what changed and why, and the regulator view shows it.
+- Reports that don't match never change rules. A cluster of them is flagged for review, since it may point to a missed source or a wrong site assessment.
+
+**Regulator view:** read-only access for an agency to all reports, outcomes, response times and rule changes for facilities in its area, with export.
+
+**Trust and privacy rules**
+- The method is published and applied the same way at every site.
+- The facility sees only the reporter's distance and direction ("0.4 mi N"), never their name, phone number or exact address.
+- Reports, checks and notes are append-only with an audit log. InSite staff can't edit outcomes either.
+- Every reporter page also shows the official complaint channel (e.g., the county air-quality line). InSite adds to it rather than replacing it, unless an agency chooses to receive reports directly.
+- Data held for a municipality may be subject to public records requests.
+- Abuse limits: a per-phone rate limit, merging of duplicate reports, and a cap on how much one person's reports can change a rule.
+
 ## 7. Non-functional requirements
 
 - **Reliability:** a missed alert is the worst possible failure. The pipeline must be idempotent, retried and alarmed, and stale data (> 3 h†) pages the team.
 - **SMS compliance:** a verified toll-free sending number before launch; consent stored with timestamp and wording version.
-- **Security and privacy:** phone and email encrypted at rest; signed webhooks; secrets in a managed store.
+- **Security and privacy:** phone and email encrypted at rest; signed webhooks; secrets in a managed store. Community reporters' identities and exact locations are never shown to facilities (§6.8).
 - **Usability:** mobile-first; WCAG 2.1 AA; US units; English only.
 
 ## 8. Technology
@@ -170,11 +220,21 @@ One GitHub repository. A Next.js (TypeScript) website on Vercel; a Python back e
 
 ## 9. Rollout†
 
-Internal alpha (founder's test sites) → closed pilot with 3–10 facilities from the founder's consulting network, free in exchange for feedback → public launch with per-site subscriptions.
+Internal alpha (founder's test sites) → closed pilot with 3–10 facilities from the founder's consulting network, free in exchange for feedback → public launch with per-site subscriptions → community reports and a regulator view, piloted with one municipality, aiming at local rules or permit conditions that require a weather-driven prevention and response system.
 
 ## 10. Risks and open questions
 
 **Top risks:** false alarms cause users to opt out; missed alerts damage trust; toll-free verification is rejected or slow; the nearest station doesn't represent the site. Mitigations are sensitivity tiers, pipeline alarms, submitting toll-free verification on day one, and on-site calibration later. For the site assessment: building footprints come from 2011–2021 imagery and aerial photos are up to 3 years old, so new homes or moved haul roads can be missed. Mitigations are the user review and change checks (§6.7).
+
+**Community reports (§6.8):** a "matches" outcome could be used as evidence of a nuisance, so facilities may resist the feature until a municipality requires it; the wording and method need legal review. Other risks are coordinated or repeated false reports, and gridded wind data that misses local terrain effects.
+
+**Competitors:** Envirosuite (EVS Omnis, which absorbed Odotech's OdoWatch), Scentroid (SIMS3 and the OdorMap app) and Olfasense (Ortelium) already check community reports against wind data. They target larger odour sources such as landfills, wastewater plants and mines, and usually rely on on-site sensors.
+
+**Patents to review with an attorney:**
+- Trimble, US 10,429,547: radar rainfall total at a site triggers an inspector alert.
+- Rain Event LLC, application US 2022/0251817: a qualifying rain event generates action items and collects compliance activity.
+- SunCoke, US 11,508,230 and US 12,190,701: on-site chemical and wind sensors predict an event, such as a community complaint, and generate a remedial action.
+- Odotech (now Envirosuite), application WO 2014/138901 (CA 2,941,914): storing an odour observation with its location and the weather at the time. Current status not confirmed.
 
 **Open product questions**
 1. Final name and domain (`insiteweather.com`)?
@@ -185,6 +245,9 @@ Internal alpha (founder's test sites) → closed pilot with 3–10 facilities fr
 6. One site per account for the MVP?
 7. How much should wind toward receptors tighten dust thresholds, and what distance counts as a neighbor (1 km or 2 km)?
 8. Which parcel data vendor, and is per-lookup pricing affordable at pilot scale?
+9. When a municipality requires InSite, who is the customer (facility or municipality), and who owns the community report data?
+10. Should matched reports be forwarded to the agency automatically, or only shown in the regulator view?
+11. How far from a site can someone file a report (e.g., 3 km)?
 
 ## 11. Milestones†
 
