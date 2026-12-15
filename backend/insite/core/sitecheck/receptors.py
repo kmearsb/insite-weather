@@ -37,6 +37,8 @@ NOT_SCHOOL = frozenset(
         "acting_school",
         "specialty_school",
         "vocational_school",
+        "vocational_and_technical_school",
+        "first_aid_class",
         "trade_school",
         "cosmetology_school",
         "nursing_school",
@@ -78,6 +80,24 @@ CARE_HOME_WORDS = (
     "hospice",
 )
 CHILD_CARE_WORDS = ("child_care", "childcare", "day_care", "daycare")
+# Places where children gather outside school hours (Boys & Girls Clubs, YMCAs' youth programs).
+CHILD_CARE_LABELS = frozenset({"youth_organization", "youth_center", "after_school_program", "summer_camp"})
+# Outdoor sports fields are used like parks, mostly by children.
+PARK_LABELS = frozenset(
+    {
+        "park",
+        "playground",
+        "sport_field",
+        "soccer_field",
+        "baseball_field",
+        "softball_field",
+        "football_field",
+        "athletic_field",
+    }
+)
+# Overture files trade, beauty, language and similar schools under specialty_school; none is a
+# school in the sensitive-receptor sense, whatever its own label ends in.
+SPECIALTY_SCHOOL = "specialty_school"
 CAMPUS_USE: dict[str, str] = {"school": "school", "hospital": "medical"}
 
 
@@ -88,7 +108,7 @@ def _kind_of_label(label: str) -> ReceptorKind | bool | None:
         return None
     if any(w in s for w in CARE_HOME_WORDS):
         return "care_home"
-    if any(w in s for w in CHILD_CARE_WORDS):
+    if any(w in s for w in CHILD_CARE_WORDS) or s in CHILD_CARE_LABELS:
         return "child_care"
     if s in NOT_HOSPITAL:
         return False
@@ -100,7 +120,7 @@ def _kind_of_label(label: str) -> ReceptorKind | bool | None:
         return "school"
     if s in NOT_PARK or "parking" in s:
         return False
-    if s in ("park", "playground") or s.endswith("_park"):
+    if s in PARK_LABELS or s.endswith("_park"):
         return "park"
     return None
 
@@ -111,6 +131,8 @@ def receptor_kind(place: RawPlace) -> ReceptorKind | None:
     for label in labels:
         k = _kind_of_label(label)
         if k is False:
+            return None
+        if k == "school" and SPECIALTY_SCHOOL in (*place.taxonomy_hierarchy, place.basic_category):
             return None
         if isinstance(k, str):
             return k

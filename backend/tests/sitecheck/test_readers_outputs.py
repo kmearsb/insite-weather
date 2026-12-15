@@ -133,15 +133,15 @@ def test_wedge_covers_arc() -> None:
 def test_outputs_and_geojson_round_trip(tmp_path: Path) -> None:
     result = run_site_check("demo", DEMO_LAT, DEMO_LON, Sources(), inputs=demo_inputs())
     paths = write_outputs(result, DEMO_LAT, DEMO_LON, "Demo", tmp_path)
-    gj = json.loads(paths["findings"].read_text())
+    gj = json.loads(paths["findings"].read_text(encoding="utf-8"))
     layers = {f["properties"]["layer"] for f in gj["features"]}
     assert layers == {"site", "finding", "sector", "exit_road"}
     maple = next(f for f in gj["features"] if f["properties"].get("name") == "Maple Ridge homes")
     # Back in lon/lat, the outline sits north of the pin.
     assert shapely.geometry.shape(maple["geometry"]).centroid.y > DEMO_LAT
-    run = json.loads(paths["run"].read_text())
+    run = json.loads(paths["run"].read_text(encoding="utf-8"))
     assert run["status"] == "done" and run["wind_rose"]["hours"] == 3 * 8760
-    page = paths["map"].read_text()
+    page = paths["map"].read_text(encoding="utf-8")
     assert "Maple Ridge homes" in page and "leaflet" in page and "</script>" in page
     # Sector wedges point toward the finding, not the wind source.
     sector = next(

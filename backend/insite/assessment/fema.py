@@ -33,7 +33,9 @@ class FemaParquet:
     def version(self) -> str:
         meta = self.path.with_suffix(".json")
         if meta.exists():
-            info = json.loads(meta.read_text())
+            info = json.loads(meta.read_text(encoding="utf-8"))
+            if info.get("source_date") == "extract":
+                return f"{info.get('source')} (local extract {self.path.parent.as_posix()})"
             return f"FEMA USA Structures {info.get('state', '')} ({info.get('source_date', 'unknown date')})"
         return f"FEMA USA Structures ({self.path.name})"
 
@@ -42,7 +44,7 @@ class FemaParquet:
 
         xmin, ymin, xmax, ymax = bbox
         rows = duckdb.execute(
-            f"SELECT build_id, occ_cls, wkb FROM read_parquet('{self.path}') "
+            f"SELECT build_id, occ_cls, wkb FROM read_parquet('{self.path.as_posix()}') "
             f"WHERE xmin <= {xmax} AND xmax >= {xmin} AND ymin <= {ymax} AND ymax >= {ymin}"
         ).fetchall()
         return [RawBuilding(f"fema-{bid}", "fema", shapely.from_wkb(wkb), occupancy=occ) for bid, occ, wkb in rows]
@@ -97,6 +99,30 @@ class FemaFeatureService:
         return out
 
 
+def save_fema_extract(buildings: list[RawBuilding], out: Path, version: str) -> int:
+    """Write FEMA buildings (e.g. from the feature service) in the format FemaParquet reads."""
+    import duckdb
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect()
+    con.execute(
+        "CREATE TABLE f (build_id VARCHAR, occ_cls VARCHAR, wkb BLOB, "
+        "xmin DOUBLE, xmax DOUBLE, ymin DOUBLE, ymax DOUBLE)"
+    )
+    rows = []
+    for b in sorted(buildings, key=lambda b: b.id):
+        xmin, ymin, xmax, ymax = b.geometry.bounds
+        rows.append((b.id.removeprefix("fema-"), b.occupancy, shapely.to_wkb(b.geometry), xmin, xmax, ymin, ymax))
+    if rows:
+        con.executemany("INSERT INTO f VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+    con.execute(f"COPY (SELECT * FROM f ORDER BY ymin, xmin) TO '{out.as_posix()}' (FORMAT PARQUET, COMPRESSION ZSTD)")
+    out.with_suffix(".json").write_text(
+        json.dumps({"state": "", "source": version, "source_date": "extract", "rows": len(rows)}, indent=2),
+        encoding="utf-8",
+    )
+    return len(rows)
+
+
 def geo_build(source: str, out: Path, state: str = "", source_date: str = "", layer: str | None = None) -> int:
     """Convert a FEMA state File Geodatabase (path or .zip) to the GeoParquet FemaParquet reads."""
     import duckdb
@@ -117,7 +143,8 @@ def geo_build(source: str, out: Path, state: str = "", source_date: str = "", la
     )
     n = int(con.execute(f"SELECT count(*) FROM read_parquet('{out}')").fetchone()[0])  # type: ignore[index]
     out.with_suffix(".json").write_text(
-        json.dumps({"state": state, "source": source, "source_date": source_date, "rows": n}, indent=2)
+        json.dumps({"state": state, "source": source, "source_date": source_date, "rows": n}, indent=2),
+        encoding="utf-8",
     )
     return n
 

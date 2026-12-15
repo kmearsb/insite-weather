@@ -20,6 +20,7 @@ FEMA_USE: dict[str, Use] = {
     "education": "school",
     "industrial": "ignore",
     "agriculture": "ignore",
+    "utility and misc": "ignore",  # seen in Massachusetts data (2026-12)
     "unclassified": "unknown",
 }
 
@@ -77,13 +78,12 @@ def use_of(raw: RawBuilding) -> Use:
     return "unknown"
 
 
-def prepare_buildings(
+def merge_buildings(
     raw: Iterable[RawBuilding], frame: SiteFrame, params: SiteCheckParams, excluded_local: Sequence[Geometry] = ()
 ) -> list[Building]:
-    """Project, classify and merge FEMA and Overture footprints inside the search radius.
+    """Project, classify and merge FEMA and Overture footprints inside the search radius, keeping every use.
 
     FEMA wins: an Overture footprint is kept only if it touches no FEMA footprint.
-    Untyped footprints of house size count as homes (the safe direction); others are dropped.
     Buildings inside an area the user marked as part of the site are dropped.
     """
     radius = Point(0.0, 0.0).buffer(params.radius_m, quad_segs=32)
@@ -95,6 +95,8 @@ def prepare_buildings(
             continue
         if not fp.is_valid:
             fp = fp.buffer(0)
+        if any(fp.intersects(area) for area in excluded_local):
+            continue
         b = Building(r.id, r.source, fp, use_of(r))
         (fema if r.source == "fema" else overture).append(b)
 
@@ -104,26 +106,57 @@ def prepare_buildings(
         merged.extend(b for b in overture if len(tree.query(b.footprint, predicate="intersects")) == 0)
     else:
         merged.extend(overture)
+    return merged
+
+
+def classify_buildings(merged: Sequence[Building], params: SiteCheckParams) -> list[Building]:
+    """Settle untyped footprints and drop the ones nobody lives or works in.
+
+    An untyped footprint of house size counts as a home. When FEMA data is loaded (it lists
+    every US building over 450 sq ft), it must also sit among homes: within
+    unknown_home_context_m of a known home, but not within accessory_gap_m of one, where it
+    is most likely a garage or shed. Without FEMA there is no context, so size alone decides.
+    """
+    has_fema = any(b.source == "fema" for b in merged)
+    known_homes = [b.footprint for b in merged if b.use == "home"]
+    tree = STRtree(known_homes) if known_homes else None
+
+    def among_homes(b: Building) -> bool:
+        if not has_fema:
+            return True
+        if tree is None:
+            return False
+        gap = float(b.footprint.distance(known_homes[int(tree.nearest(b.footprint))]))
+        return params.accessory_gap_m < gap <= params.unknown_home_context_m
 
     out: list[Building] = []
     for b in merged:
         if b.use == "unknown":
-            if params.unknown_home_min_area_m2 <= b.area <= params.unknown_home_max_area_m2:
+            if params.unknown_home_min_area_m2 <= b.area <= params.unknown_home_max_area_m2 and among_homes(b):
                 b = Building(b.id, b.source, b.footprint, "home", inferred=True)
             else:
                 continue
         if b.use == "ignore":
             continue
-        if any(b.footprint.intersects(area) for area in excluded_local):
-            continue
         out.append(b)
     return out
 
 
+def prepare_buildings(
+    raw: Iterable[RawBuilding], frame: SiteFrame, params: SiteCheckParams, excluded_local: Sequence[Geometry] = ()
+) -> list[Building]:
+    """The occupied buildings (homes, workplaces, schools, medical) inside the search radius."""
+    return classify_buildings(merge_buildings(raw, frame, params, excluded_local), params)
+
+
 def split_on_site(buildings: Sequence[Building], params: SiteCheckParams) -> tuple[list[Building], list[Building]]:
-    """(near the pin, the rest): centroids within on_site_radius_m may be part of the site."""
+    """(near the pin, the rest): buildings with any part within on_site_radius_m may be part of the site.
+
+    Call it with every merged footprint, not only occupied ones: a site's own sheds and
+    plants are usually industrial, and the user needs to see them to mark them.
+    """
     near: list[Building] = []
     rest: list[Building] = []
     for b in buildings:
-        (near if b.centroid.distance(Point(0.0, 0.0)) <= params.on_site_radius_m else rest).append(b)
+        (near if b.footprint.distance(Point(0.0, 0.0)) <= params.on_site_radius_m else rest).append(b)
     return near, rest

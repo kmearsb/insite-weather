@@ -13,6 +13,7 @@ import csv
 import io
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 
@@ -131,3 +132,35 @@ def parse_iem_csv(text: str) -> tuple[np.ndarray, np.ndarray]:
 def _num(row: dict[str, str], key: str) -> float:
     v = (row.get(key) or "M").strip()
     return float(v) if v not in ("M", "") else float("nan")
+
+
+def save_wind(series: WindSeries, path: Path) -> None:
+    """Freeze a wind series (float32, compressed) so a run can be repeated offline."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as fh:
+        np.savez_compressed(
+            fh,
+            speed_ms=series.speed_ms.astype(np.float32),
+            from_deg=series.from_deg.astype(np.float32),
+            source=np.array(series.source),
+            start=np.array(series.start.isoformat() if series.start else ""),
+            end=np.array(series.end.isoformat() if series.end else ""),
+        )
+
+
+@dataclass
+class WindFile:
+    """A wind series saved by save_wind()."""
+
+    path: Path
+
+    def series(self, lat: float, lon: float, years: int = 3) -> WindSeries:
+        with np.load(self.path) as z:
+            start, end = str(z["start"]), str(z["end"])
+            return WindSeries(
+                z["speed_ms"].astype(float),
+                z["from_deg"].astype(float),
+                f"{z['source']} (saved {self.path.name})",
+                datetime.fromisoformat(start) if start else None,
+                datetime.fromisoformat(end) if end else None,
+            )

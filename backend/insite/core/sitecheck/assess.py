@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+from collections import Counter
 from collections.abc import Sequence
 
 import numpy as np
 from shapely import Geometry, union_all
 
-from .buildings import prepare_buildings, split_on_site
+from .buildings import classify_buildings, merge_buildings, split_on_site
 from .cluster import group_buildings
 from .corrections import Correction, apply_corrections, carry_over, excluded_areas
 from .facts import ORIGIN, display_outline, outline_facts
@@ -118,13 +119,20 @@ def _receptor_findings(site_key: str, receptors: Sequence[Receptor], params: Sit
 
 def _near_pin_findings(site_key: str, near: Sequence[Building], params: SiteCheckParams) -> list[Finding]:
     out: list[Finding] = []
-    for b in near:
+    seen: Counter[str] = Counter()
+    for b in sorted(near, key=lambda b: b.centroid.distance(ORIGIN)):
         facts = outline_facts(b.footprint, params)
+        # Miles are too coarse this close; feet to the building's centre tell them apart.
+        feet = round(b.centroid.distance(ORIGIN) / 0.3048 / 10) * 10
+        name = f"Building near the pin, {feet:.0f} ft {facts.compass}"
+        seen[name] += 1
+        if seen[name] > 1:
+            name = f"{name} ({seen[name]})"
         out.append(
             Finding(
                 id=_finding_id(site_key, "possibly_on_site", b.footprint, [b.id]),
                 kind="possibly_on_site",
-                name=f"Building near the pin, {facts.compass}",
+                name=name,
                 outline=display_outline(b.footprint),
                 distance_m=facts.distance_m,
                 bearing_deg=facts.bearing_deg,
@@ -151,8 +159,15 @@ def assess(
     warnings: list[str] = []
 
     excluded = [frame.to_local(g) for g in inputs.excluded_areas] + excluded_areas(corrections)
-    buildings = prepare_buildings(inputs.buildings, frame, params, excluded)
-    near, rest = split_on_site(buildings, params)
+    merged = merge_buildings(inputs.buildings, frame, params, excluded)
+    buildings = classify_buildings(merged, params)
+    # Anything near the pin may be part of the site, whatever its use (industrial included).
+    by_id = {b.id: b for b in buildings}
+    near, _ = split_on_site(
+        [by_id.get(b.id, b) for b in merged if b.area >= params.on_site_min_area_m2 or b.id in by_id], params
+    )
+    near_ids = {b.id for b in near}
+    rest = [b for b in buildings if b.id not in near_ids]
 
     receptors = find_receptors(inputs.places, buildings, frame, params)
     receptor_buildings = {bid for r in receptors for bid in r.building_ids}
@@ -169,14 +184,11 @@ def assess(
     receptor_findings = _receptor_findings(site_key, receptors, params)
     near_findings = _near_pin_findings(site_key, near, params)
 
-    findings = (
-        sorted(receptor_findings, key=lambda f: f.distance_m)
-        + sorted(clusters, key=lambda f: f.distance_m)
-        + sorted(near_findings, key=lambda f: f.distance_m)
-    )
-    unique = make_unique([f.name for f in findings], [f.compass for f in findings], [f.distance_m for f in findings])
-    for f, n in zip(findings, unique, strict=True):
+    named = sorted(receptor_findings, key=lambda f: f.distance_m) + sorted(clusters, key=lambda f: f.distance_m)
+    unique = make_unique([f.name for f in named], [f.compass for f in named], [f.distance_m for f in named])
+    for f, n in zip(named, unique, strict=True):
         f.name = n
+    findings = named + near_findings  # near-pin names are already unique
 
     if corrections:
         findings = apply_corrections(findings, carry_over(corrections, findings), params)

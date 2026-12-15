@@ -67,7 +67,7 @@ def dsn():  # type: ignore[no-untyped-def]
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(AUTH_STUB)
         for f in sorted(MIGRATIONS.glob("*.sql")):
-            conn.execute(f.read_text())
+            conn.execute(f.read_text(encoding="utf-8"))
     yield url
     proc.terminate()
     proc.wait(timeout=10)

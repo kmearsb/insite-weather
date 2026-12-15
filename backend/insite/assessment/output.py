@@ -288,8 +288,10 @@ def write_outputs(result: Assessment, lat: float, lon: float, site_name: str, ou
         "summary": out_dir / "summary.txt",
         "map": out_dir / "map.html",
     }
-    paths["findings"].write_text(json.dumps(to_geojson(result, lat, lon, site_name), indent=1))
-    paths["run"].write_text(json.dumps(run_record(result, lat, lon, site_name), indent=2, default=str))
-    paths["summary"].write_text(result.summary + "\n")
-    paths["map"].write_text(map_html(result, lat, lon, site_name))
+    paths["findings"].write_text(json.dumps(to_geojson(result, lat, lon, site_name), indent=1), encoding="utf-8")
+    paths["run"].write_text(
+        json.dumps(run_record(result, lat, lon, site_name), indent=2, default=str), encoding="utf-8"
+    )
+    paths["summary"].write_text(result.summary + "\n", encoding="utf-8")
+    paths["map"].write_text(map_html(result, lat, lon, site_name), encoding="utf-8")
     return paths

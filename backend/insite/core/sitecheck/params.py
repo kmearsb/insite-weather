@@ -13,9 +13,10 @@ MPH = 0.44704  # metres per second in one mile per hour
 
 @dataclass(frozen=True)
 class SiteCheckParams:
-    version: int = 1
+    version: int = 2
     radius_m: float = 2000.0
     on_site_radius_m: float = 150.0
+    on_site_min_area_m2: float = 50.0
     cluster_eps_m: float = 75.0
     cluster_min_buildings: int = 3
     max_arc_deg: float = 45.0
@@ -24,6 +25,8 @@ class SiteCheckParams:
     home_share: float = 0.6
     unknown_home_min_area_m2: float = 50.0
     unknown_home_max_area_m2: float = 500.0
+    unknown_home_context_m: float = 100.0
+    accessory_gap_m: float = 15.0
     place_min_confidence: float = 0.5
     place_dedupe_m: float = 100.0
     place_footprint_search_m: float = 50.0

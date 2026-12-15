@@ -60,10 +60,12 @@ WHERE_EXTRA = {
 Bbox = tuple[float, float, float, float]
 
 
-def connect() -> duckdb.DuckDBPyConnection:
+def connect(remote: bool = True) -> duckdb.DuckDBPyConnection:
+    """A DuckDB connection; for S3 it loads the spatial and httpfs extensions (downloaded on first use)."""
     con = duckdb.connect()
-    for stmt in ("INSTALL spatial", "LOAD spatial", "INSTALL httpfs", "LOAD httpfs", "SET s3_region='us-west-2'"):
-        con.execute(stmt)
+    if remote:
+        for stmt in ("INSTALL spatial", "LOAD spatial", "INSTALL httpfs", "LOAD httpfs", "SET s3_region='us-west-2'"):
+            con.execute(stmt)
     return con
 
 
@@ -73,7 +75,13 @@ class OvertureSource:
 
     release: str
     base: str = S3_BASE
-    con: duckdb.DuckDBPyConnection = field(default_factory=connect, repr=False)
+    con: duckdb.DuckDBPyConnection | None = field(default=None, repr=False)
+
+    def _db(self) -> duckdb.DuckDBPyConnection:
+        """Local extracts need no extensions, so offline runs and tests never touch the network."""
+        if self.con is None:
+            self.con = connect(remote=not self.is_local)
+        return self.con
 
     @property
     def is_local(self) -> bool:
@@ -95,17 +103,17 @@ class OvertureSource:
         if self.is_local:
             xmin, ymin, xmax, ymax = bbox
             sql = (
-                f"SELECT * FROM read_parquet('{Path(self.base) / (kind + '.parquet')}') "
+                f"SELECT * FROM read_parquet('{(Path(self.base) / (kind + '.parquet')).as_posix()}') "
                 f"WHERE xmin <= {xmax} AND xmax >= {xmin} AND ymin <= {ymax} AND ymax >= {ymin}"
             )
         else:
             sql = self._remote_sql(kind, bbox)
         try:
-            rel = self.con.execute(sql)
+            rel = self._db().execute(sql)
         except duckdb.BinderException:
             if kind != "places" or self.is_local:
                 raise
-            rel = self.con.execute(self._remote_sql(kind, bbox, legacy=True))
+            rel = self._db().execute(self._remote_sql(kind, bbox, legacy=True))
         cols = [d[0] for d in rel.description]
         return [dict(zip(cols, row, strict=True)) for row in rel.fetchall()]
 
@@ -154,7 +162,9 @@ class OvertureSource:
         counts: dict[str, int] = {}
         for kind in kinds:
             out = dest / f"{kind}.parquet"
-            self.con.execute(f"COPY ({self._remote_sql(kind, bbox)}) TO '{out}' (FORMAT PARQUET)")
-            counts[kind] = int(self.con.execute(f"SELECT count(*) FROM read_parquet('{out}')").fetchone()[0])  # type: ignore[index]
-        (dest / "RELEASE").write_text(self.release + "\n")
+            sql = self._remote_sql(kind, bbox)
+            self._db().execute(f"COPY ({sql} ORDER BY id) TO '{out.as_posix()}' (FORMAT PARQUET, COMPRESSION ZSTD)")
+            row = self._db().execute(f"SELECT count(*) FROM read_parquet('{out.as_posix()}')").fetchone()
+            counts[kind] = int(row[0]) if row else 0
+        (dest / "RELEASE").write_text(self.release + "\n", encoding="utf-8")
         return counts

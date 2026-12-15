@@ -1,0 +1,94 @@
+"""Golden run on real data: 300 Cherry St, Plymouth MA, an industrial yard by Route 3.
+
+Inputs are frozen in tests/data/plymouth (Overture 2026-11-18.0 rows, FEMA USA Structures
+from the feature service, and 3 years of KPYM wind from the IEM archive, all pulled on
+2026-12-14 with `insite-sitecheck --extract`). The run needs no network.
+
+expected.json is the reviewed output. After an intended change, regenerate it with
+    INSITE_UPDATE_GOLDEN=1 uv run pytest tests/sitecheck/test_golden_plymouth.py
+and review the diff before committing it.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("duckdb")
+
+from insite.assessment.fema import FemaParquet
+from insite.assessment.overture import OvertureSource
+from insite.assessment.pipeline import Sources, run_site_check
+from insite.assessment.wind import WindFile
+from insite.core.sitecheck.model import RECEPTOR_KINDS
+
+DATA = Path(__file__).parents[1] / "data" / "plymouth"
+EXPECTED = DATA / "expected.json"
+LAT, LON = 41.9628728, -70.7103621  # MassGIS address point for 300 Cherry St
+
+
+@pytest.fixture(scope="module")
+def result():  # type: ignore[no-untyped-def]
+    sources = Sources(
+        overture=OvertureSource("2026-11-18.0", str(DATA)),
+        fema=FemaParquet(DATA / "fema.parquet"),
+        wind=WindFile(DATA / "wind.npz"),
+    )
+    return run_site_check("plymouth-golden", LAT, LON, sources)
+
+
+def snapshot(result) -> dict[str, object]:  # type: ignore[no-untyped-def]
+    return {
+        "summary": result.summary,
+        "stats": {k: v for k, v in result.stats.items() if not k.startswith("seconds_")},
+        "findings": [
+            {
+                "kind": f.kind,
+                "name": f.name,
+                "distance_m": round(f.distance_m),
+                "compass": f.compass,
+                "sector": [round(f.sector.start_deg, 1), round(f.sector.width_deg, 1)],
+                "buildings": f.building_count,
+                "homes": f.home_count,
+                "exposure_share": round(f.exposure_share, 4),
+            }
+            for f in result.findings
+        ],
+    }
+
+
+def test_matches_reviewed_output(result) -> None:  # type: ignore[no-untyped-def]
+    got = snapshot(result)
+    if os.environ.get("INSITE_UPDATE_GOLDEN"):
+        EXPECTED.write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    expected = json.loads(EXPECTED.read_text(encoding="utf-8"))
+    assert got["summary"] == expected["summary"]
+    assert got["stats"] == expected["stats"]
+    assert got["findings"] == expected["findings"]
+
+
+def test_review_conclusions(result) -> None:  # type: ignore[no-untyped-def]
+    """What the 2026-12-14 review settled, stated so a regression names itself."""
+    by_name = {f.name: f for f in result.findings}
+    assert result.status == "done"
+
+    # No fake homes in the industrial park: the closest homes are the Plymouth Rock Ter ones.
+    homes = sorted((f for f in result.findings if f.kind == "homes"), key=lambda f: f.distance_m)
+    assert homes[0].name == "Plymouth Rock Ter homes" and homes[0].distance_m > 700
+
+    # The industrial buildings in the yard are offered as possibly part of the site.
+    near = [f for f in result.findings if f.kind == "possibly_on_site"]
+    assert len(near) >= 4 and all(f.name.startswith("Building near the pin, ") for f in near)
+    assert len({f.name for f in near}) == len(near)
+
+    receptors = {(f.kind, f.name) for f in result.findings if f.kind in RECEPTOR_KINDS}
+    assert ("school", "Starboard Academy") in receptors
+    assert ("child_care", "Boys & Girls Club Of Plymouth") in receptors
+    assert any(k == "park" and n.startswith("West Soccer Fields") for k, n in receptors)
+    assert not any("Spa Tech" in n for _, n in receptors)  # a beauty school, not a school
+
+    # Wind shares: SW–S winds dominate at KPYM, so homes to the NE (downwind) get more than those to the W.
+    assert by_name["Cherry St homes"].exposure_share > 5 * by_name["Smelt Pond Rd homes"].exposure_share

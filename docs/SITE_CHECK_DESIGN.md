@@ -1,6 +1,6 @@
 # Site check (neighborhood mapping): Technical Design
 
-**Status:** Draft v0.1 · **Updated:** 2026-12-14 · **Implements:** [PRD](./PRD.md) §6.7, v1 layers · **Parent:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) §8
+**Status:** Draft v0.2 (first real-data run) · **Updated:** 2026-12-14 · **Implements:** [PRD](./PRD.md) §6.7, v1 layers · **Parent:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) §8
 
 The site check maps what is around a site and turns it into rules the hourly check can use. From the confirmed site pin it finds the homes and occupied buildings within 2 km, groups them into named clusters, finds schools, hospitals, child care, care homes and parks, works out which wind directions carry dust toward each, and measures how often that wind blows. This document is the detailed design for that feature; where it is more specific than the parent design, it wins.
 
@@ -36,7 +36,7 @@ The run writes findings; corrections are stored beside them; the `exposure_secto
 
 | Source | Fields used | Access | License |
 |---|---|---|---|
-| [FEMA USA Structures](https://gis-fema.hub.arcgis.com/pages/usa-structures) | Footprint, `BUILD_ID`, `OCC_CLS` (Residential, Commercial, Industrial, Agriculture, Government, Education, Assembly, Religion, Unclassified) | State download converted once to GeoParquet on the `geo` Volume (`geo-build`); FEMA's feature service is a development fallback | US government work |
+| [FEMA USA Structures](https://gis-fema.hub.arcgis.com/pages/usa-structures) | Footprint, `BUILD_ID`, `OCC_CLS` (Residential, Commercial, Industrial, Agriculture, Government, Education, Assembly, Religion, Utility and Misc, Unclassified) | State download converted once to GeoParquet on the `geo` Volume (`geo-build`); FEMA's feature service is a development fallback | US government work |
 | Overture buildings | Footprint, `subtype`, `class`, `names.primary` | DuckDB over `s3://overturemaps-us-west-2/release/<release>/theme=buildings/type=building/*`, bbox filter | ODbL (includes OSM) |
 | Overture places | Point, `names.primary`, `taxonomy.primary`, `taxonomy.hierarchy`, `taxonomy.alternates`, `basic_category`, `confidence`, `operating_status` | Same, `theme=places/type=place` | CDLA Permissive 2.0 / Apache 2.0 |
 | Overture divisions | `division_area` polygons with subtype `macrohood`, `neighborhood`, `microhood`; `names.primary` | Same, `theme=divisions/type=division_area` | ODbL (includes OSM) |
@@ -45,25 +45,29 @@ The run writes findings; corrections are stored beside them; the `exposure_secto
 | Nearest ASOS station (development fallback only) | Hourly wind speed and direction | Iowa Environmental Mesonet ASOS archive | Public |
 
 Notes:
-- Overture place categories changed in the September 2026 release (`categories` was replaced by `taxonomy`). Category matching (§4.6) uses keyword rules over every taxonomy label, so it survives small renames; the exact labels still need confirming in Overture's Taxonomy Explorer.
-- Most Overture footprints from machine-learning sources carry no `subtype`. §4.2 says how they are treated.
+- Overture place categories changed in the September 2026 release (`categories` was replaced by `taxonomy`). Category matching (§4.6) uses keyword rules over the place's own labels, so it survives small renames.
+- Most Overture footprints carry no `subtype` (97% in Plymouth). §4.2 says how they are treated.
 - A station-based wind rose is clearly labelled as such in the run record; production uses URMA.
-- The development workspace used to write this code cannot reach these hosts. Real-data runs need a networked machine or Modal (§9).
+- **Checked on real data (Plymouth MA, 2026-12-14, Overture 2026-11-18.0):** FEMA's feature service and its `BUILD_ID` and `OCC_CLS` fields work as written; Overture road classes and building subtypes match the values used here; the IEM ASOS query (`report_type=3`) returns about 25,600 of 26,300 hours for 3 years. Plymouth has no Overture neighborhood polygons, so every name there comes from roads. Still unconfirmed: the dynamical.org URMA prefix and variable names.
+- The Census geocoder has no match for some industrial addresses (300 Cherry St, Plymouth); Overture's address points (from MassGIS) did. Onboarding uses the pin the user confirms, so this only matters for test runs.
 
 ## 4. Pipeline
 
-All steps after loading are pure functions in `insite/core/sitecheck/`. Every tunable number lives in one versioned parameter set (`sitecheck` v1) that each run records.
+All steps after loading are pure functions in `insite/core/sitecheck/`. Every tunable number lives in one versioned parameter set (`sitecheck` v2) that each run records.
 
 | Parameter | v1 value | Used in |
 |---|---|---|
 | `radius_m` | 2000 | §4.2 search radius |
-| `on_site_radius_m` | 150 | §4.3 |
+| `on_site_radius_m` | 150 | §4.3 nearest edge of a building |
+| `on_site_min_area_m2` | 50 | §4.3 smaller footprints near the pin are not listed |
 | `cluster_eps_m` | 75 | §4.4 neighbor distance between building centroids |
 | `cluster_min_buildings` | 3 | §4.4 |
 | `max_arc_deg` | 45 | §4.4 split clusters wider than this, seen from the pin |
 | `max_depth_m` | 1000 | §4.4 split clusters deeper than this |
 | `home_share` | 0.6 | §4.5 a cluster is "homes" at or above this share |
-| `unknown_home_area_m2` | 50–500 | §4.2 untyped footprints in this range count as homes |
+| `unknown_home_area_m2` | 50–500 | §4.2 untyped footprints in this range can count as homes |
+| `unknown_home_context_m` | 100 | §4.2 …if a known home is this close |
+| `accessory_gap_m` | 15 | §4.2 …but not this close (a garage or shed) |
 | `place_min_confidence` | 0.5 | §4.6 |
 | `place_dedupe_m` | 100 | §4.6 |
 | `sector_widen_deg` | 15 | §4.7 added to each side of a cluster's arc |
@@ -88,15 +92,17 @@ Everything is projected to an **azimuthal equidistant projection centred on the 
 | `workplace` | Commercial, Government, Assembly, Religion | commercial, civic, religious, service, entertainment |
 | `school` | Education | education |
 | `medical` | — | medical |
-| `ignore` | Industrial, Agriculture | industrial, agricultural, outbuilding, transportation, military |
+| `ignore` | Industrial, Agriculture, Utility and Misc | industrial, agricultural, outbuilding, transportation, military |
 | `unknown` | Unclassified | none |
 
 3. **Merge:** keep every FEMA footprint; add an Overture footprint only if it touches no FEMA footprint. FEMA wins because it carries occupancy for every US building over 450 sq ft.
-4. **Untyped footprints:** an Overture footprint with no subtype is first classed from its OSM `class` where it has one (house, apartments → home; school → school; garage, shed, barn → ignore). Any building still `unknown` counts as a home if its footprint is 50–500 m², and is dropped otherwise. Counting a shed as a home can only tighten an alert, which is the safe direction.
+4. **Untyped footprints:** an Overture footprint with no subtype is first classed from its OSM `class` where it has one (house, apartments → home; school → school; garage, shed, barn → ignore). A building still `unknown` (including FEMA Unclassified) counts as a home only if its footprint is 50–500 m² and, when FEMA data is loaded, a known home lies 15–100 m from it. Otherwise it is dropped.
+   - Why: FEMA lists every building over 450 sq ft, so an extra footprint is usually a garage or shed beside a house (closer than 15 m), or a canopy or store in a business area (no home within 100 m). In Plymouth, counting all of them made 208 extra "homes", including fake homes 0.1 mi from the site. A new house FEMA missed still counts, because it sits among other homes.
+   - Without FEMA data there is no context, so size alone decides.
 
 ### 4.3 Possibly part of the site
 
-Buildings whose centroid is within 150 m of the pin are listed as `possibly_on_site` and left out of clusters. The user confirms or rejects them on the Site page (§5).
+Buildings with any part within 150 m of the pin are listed as `possibly_on_site` and left out of clusters, whatever their use: a site's own plant and sheds are usually industrial, which §4.2 would otherwise drop. Footprints under 50 m² are not listed. Each is named by its distance in feet and direction ("Building near the pin, 430 ft NE"). The user confirms or rejects them on the Site page (§5).
 
 ### 4.4 Clusters
 
@@ -120,11 +126,11 @@ From Overture places within 2 km, keeping `operating_status` not permanently clo
 
 | Kind | A label matches when it contains |
 |---|---|
-| `school` | `school`, `preschool`, `kindergarten` (not `driving_school`, `music_school`) |
-| `child_care` | `child_care`, `day_care` |
-| `hospital` | `hospital` |
-| `care_home` | `nursing`, `assisted_living`, `retirement`, `senior_living` |
-| `park` | `park`, `playground` (not `parking`, `amusement_park`) |
+| `school` | `school`, `preschool`, `kindergarten`, or ends in `_school` (not `driving_school`, `music_school`, or anything under `specialty_school`, such as beauty and trade schools) |
+| `child_care` | `child_care`, `day_care`, `youth_organization` (Boys & Girls Clubs) |
+| `hospital` | `hospital` (not `animal_hospital`) |
+| `care_home` | `nursing_home`, `assisted_living`, `retirement`, `senior_living`, `memory_care`, `adult_day_care`, `hospice` |
+| `park` | `park`, `playground`, sports fields (`sport_field`, `soccer_field`, `baseball_field`…) (not `parking`, `amusement_park`, `mobile_home_park`) |
 
 - Places of the same kind within 100 m are one receptor (the highest-confidence name wins).
 - A receptor's outline is the footprint that contains its point (or the nearest within 50 m); otherwise a 50 m circle, or 100 m for parks.
@@ -158,7 +164,7 @@ Road segments for vehicles with any point within 300 m of the pin are stored wit
 
 ### 4.11 Summary sentence
 
-Built from a template, so every number comes from code: "We found 61 homes in 4 groups within 1.2 mi. The closest are the Ridge Rd homes, 0.3 mi W. Sensitive places nearby: Ridgeview Elementary, 1.0 mi E." An LLM may rephrase it later; numbers are re-inserted after it returns.
+Built from a template, so every number comes from code: "We found 61 homes in 4 groups within 1.2 mi. The closest are the Ridge Rd homes, 0.3 mi W. Sensitive places nearby: Ridgeview Elementary, 1.0 mi E." A name that already gives distance and direction ("Homes 0.6 mi NE") is not followed by them again. An LLM may rephrase it later; numbers are re-inserted after it returns.
 
 ### 4.12 Run record
 
@@ -241,7 +247,14 @@ uv run insite-sitecheck --lat 34.9530 --lon -120.4357 --out out/smx \
     --extract data/extracts/smx
 ```
 
-Each run writes `findings.geojson`, `run.json`, `summary.txt` and `map.html` (a preview that opens in a browser). Real-data runs need network access to the hosts in §3, plus DuckDB's `spatial` and `httpfs` extensions, which DuckDB downloads on first use. The FEMA file comes from `uv run geo-build --source <state .gdb.zip> --out data/fema_CA.parquet --state CA`. `--extract` saves the Overture rows near the site, so later runs (and golden tests) can work offline with `--overture-base data/extracts/smx`. Use a current Overture release; 2026-09-23.1 is the first with the `taxonomy` place categories.
+Each run writes `findings.geojson`, `run.json`, `summary.txt` and `map.html` (a preview that opens in a browser). Real-data runs need network access to the hosts in §3, plus DuckDB's `spatial` and `httpfs` extensions, which DuckDB downloads on first use. The FEMA file comes from `uv run geo-build --source <state .gdb.zip> --out data/fema_CA.parquet --state CA`. `--extract DIR` saves everything the run read (Overture rows, FEMA buildings, the wind series) to DIR, so later runs and golden tests work offline:
+
+```
+uv run insite-sitecheck --lat 41.96287 --lon -70.71036 --overture-release 2026-11-18.0 --overture-base DIR \
+    --fema DIR/fema.parquet --wind file:DIR/wind.npz --out out/rerun
+```
+
+Use a current Overture release (list `s3://overturemaps-us-west-2/release/`); 2026-09-23.1 is the first with the `taxonomy` place categories.
 
 ## 10. Testing
 
@@ -254,7 +267,7 @@ Each run writes `findings.geojson`, `run.json`, `summary.txt` and `map.html` (a 
 | Wind | Rose counts and shares on a hand-built series, including calm hours and directions on sector edges |
 | Corrections and boost | Carry-over by overlap; removed findings ignored; boost only moderate → high and only above 8 mph |
 | Pipeline | The synthetic neighborhood end to end, compared with expected findings |
-| Real data | Golden runs for 3 pilot sites from frozen extracts, once a networked machine has pulled them |
+| Real data | Golden runs from frozen extracts in `backend/tests/data/`. Done: Plymouth MA (an industrial yard by Route 3, about 900 KB). To do: the 3 pilot sites |
 
 ## 11. Cost and performance
 
@@ -262,16 +275,17 @@ A 2 km Overture query reads only the row groups that overlap the site (a few MB)
 
 ## 12. Open questions
 
-1. Confirm the exact Overture taxonomy labels for schools, child care, care homes and parks, and the road class values.
+1. Overture labels: confirmed for schools, preschools, hospitals, assisted living, hospice, dog parks and sports fields in Plymouth. Not yet seen in real data: `child_care`/`day_care`, `nursing_home`, `playground`. Known mislabels: Overture calls some clinics `hospital` ("Medical Center At The Park"); users can remove them (§5).
 2. Confirm the dynamical.org URMA variable names, archive start and update lag.
 3. Is 75 m the right chaining distance for pilot neighborhoods, and is 45° the right split? Tune on the 3 pilot sites.
 4. Should workplaces (offices, shops) count toward the receptor boost, or only homes and sensitive receptors? v1 counts both.
 5. FEMA state files on the Volume, or the feature service per site (parent open question 8)?
+6. **The boost needs a distance limit.** In Plymouth, homes and receptors within 2 km surround the site: their sectors cover 97% of the compass, so the boost would turn 98% of windy moderate hours into high, which is the same as alerting on high every time. Limited to findings within 800 m (0.5 mi), it applies in 16% of windy hours (73% if workplaces count); within 1,200 m, 60% (95%). Proposal: keep mapping to 2 km for the Site page, but boost only for findings within a set distance, and decide question 4 at the same time.
 
 ## 13. Build plan
 
 1. **Done (branch `site-check`):** pure logic with tests, the offline demo on a synthetic neighborhood, the Overture/FEMA/wind readers, the command line with GeoJSON and map outputs, the migrations, and saving runs and corrections (tested against local Postgres with PostGIS).
-2. **Real readers** run on a networked machine against the Santa Maria pilot site; tune parameters; freeze extracts for golden tests.
+2. **Real readers:** first run done on a test site (Plymouth MA, 2026-12-14): readers confirmed, untyped-footprint and near-pin rules fixed, receptor labels tuned, golden test frozen. Still to do: the Santa Maria pilot site, and the boost distance limit (question 6).
 3. **Modal and API:** the `site_assessment` function and API routes for findings, corrections and re-runs.
 4. **Site page:** map, findings list, corrections (design boards 6.1–6.4).
 5. **Hourly check:** the receptor boost wired into dust evaluation.

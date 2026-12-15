@@ -115,3 +115,27 @@ def test_boost_needs_8_mph_and_never_lowers_or_touches_high() -> None:
 
 def test_boost_ignores_removed_findings() -> None:
     assert not receptor_boost("moderate", 9.0, 20, SECTORS).boosted
+
+
+def _finding(name: str, kind: str, distance_m: float, compass: str, homes: int = 0):  # type: ignore[no-untyped-def]
+    from shapely.geometry import box
+
+    from insite.core.sitecheck.model import Finding
+
+    return Finding("x", kind, name, box(0, 0, 1, 1), distance_m, 0.0, compass, Arc(0, 30), home_count=homes)  # type: ignore[arg-type]
+
+
+def test_summary_does_not_repeat_where_a_name_already_says_it() -> None:
+    from insite.core.sitecheck.summary import summarize
+
+    text = summarize(
+        [
+            _finding("Homes 0.1 mi SE", "homes", 200, "SE", homes=3),
+            _finding("Elm St homes", "homes", 900, "N", homes=40),
+            _finding("Ridgeview Elementary", "school", 1610, "E"),
+            _finding("School 0.6 mi SE", "school", 1000, "SE"),
+        ],
+        2000,
+    )
+    assert "The closest are homes 0.1 mi SE." in text
+    assert "Sensitive places nearby: School 0.6 mi SE and Ridgeview Elementary, 1.0 mi E." in text

@@ -1,0 +1,963 @@
+{
+ "summary": "We found 1001 homes in 31 groups within 1.2 mi. The closest are the Plymouth Rock Ter homes, 0.5 mi NE. Sensitive places nearby: Starboard Academy, 0.6 mi S, School 0.6 mi SE, and Medical Center At The Park, 0.7 mi S and 10 more.",
+ "stats": {
+  "buildings_used": 1130,
+  "buildings_inferred_homes": 115,
+  "buildings_near_pin": 7,
+  "clusters": 53,
+  "homes": 1001,
+  "receptors": 13,
+  "exit_roads": 36
+ },
+ "findings": [
+  {
+   "kind": "school",
+   "name": "Starboard Academy",
+   "distance_m": 1020,
+   "compass": "S",
+   "sector": [
+    338.4,
+    35.4
+   ],
+   "buildings": 0,
+   "homes": 0,
+   "exposure_share": 0.0324
+  },
+  {
+   "kind": "school",
+   "name": "School 0.6 mi SE",
+   "distance_m": 1038,
+   "compass": "SE",
+   "sector": [
+    276.2,
+    35.4
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.0745
+  },
+  {
+   "kind": "hospital",
+   "name": "Medical Center At The Park",
+   "distance_m": 1094,
+   "compass": "S",
+   "sector": [
+    337.3,
+    35.0
+   ],
+   "buildings": 0,
+   "homes": 0,
+   "exposure_share": 0.0324
+  },
+  {
+   "kind": "school",
+   "name": "Rising Tide Charter Public School",
+   "distance_m": 1235,
+   "compass": "SE",
+   "sector": [
+    281.5,
+    34.5
+   ],
+   "buildings": 0,
+   "homes": 0,
+   "exposure_share": 0.053
+  },
+  {
+   "kind": "care_home",
+   "name": "Beacon Hospice Care",
+   "distance_m": 1387,
+   "compass": "S",
+   "sector": [
+    340.7,
+    32.4
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.0238
+  },
+  {
+   "kind": "school",
+   "name": "Map Academy Charter School",
+   "distance_m": 1456,
+   "compass": "S",
+   "sector": [
+    347.4,
+    34.5
+   ],
+   "buildings": 3,
+   "homes": 0,
+   "exposure_share": 0.038
+  },
+  {
+   "kind": "school",
+   "name": "Pilgrim Area Collaborative, south",
+   "distance_m": 1456,
+   "compass": "S",
+   "sector": [
+    347.4,
+    34.5
+   ],
+   "buildings": 3,
+   "homes": 0,
+   "exposure_share": 0.038
+  },
+  {
+   "kind": "care_home",
+   "name": "Cozy Corner Adult Daycare",
+   "distance_m": 1530,
+   "compass": "E",
+   "sector": [
+    239.0,
+    31.0
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.0563
+  },
+  {
+   "kind": "child_care",
+   "name": "Boys & Girls Club Of Plymouth",
+   "distance_m": 1573,
+   "compass": "S",
+   "sector": [
+    349.7,
+    31.4
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.038
+  },
+  {
+   "kind": "park",
+   "name": "Boneyard Dog Park",
+   "distance_m": 1784,
+   "compass": "N",
+   "sector": [
+    148.9,
+    36.1
+   ],
+   "buildings": 0,
+   "homes": 0,
+   "exposure_share": 0.0157
+  },
+  {
+   "kind": "park",
+   "name": "West Soccer Fields, south",
+   "distance_m": 1818,
+   "compass": "S",
+   "sector": [
+    2.8,
+    36.0
+   ],
+   "buildings": 0,
+   "homes": 0,
+   "exposure_share": 0.0461
+  },
+  {
+   "kind": "park",
+   "name": "West Soccer Fields, southwest",
+   "distance_m": 1877,
+   "compass": "SW",
+   "sector": [
+    6.0,
+    35.8
+   ],
+   "buildings": 0,
+   "homes": 0,
+   "exposure_share": 0.0692
+  },
+  {
+   "kind": "school",
+   "name": "Pilgrim Area Collaborative, southwest",
+   "distance_m": 1889,
+   "compass": "SW",
+   "sector": [
+    13.7,
+    31.0
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.0603
+  },
+  {
+   "kind": "workplaces",
+   "name": "Cherry St businesses, east, 0.1 mi",
+   "distance_m": 181,
+   "compass": "E",
+   "sector": [
+    217.6,
+    54.9
+   ],
+   "buildings": 5,
+   "homes": 0,
+   "exposure_share": 0.1323
+  },
+  {
+   "kind": "workplaces",
+   "name": "Industrial Park Rd businesses, south",
+   "distance_m": 635,
+   "compass": "S",
+   "sector": [
+    315.7,
+    48.7
+   ],
+   "buildings": 6,
+   "homes": 0,
+   "exposure_share": 0.0461
+  },
+  {
+   "kind": "workplaces",
+   "name": "Commerce Way businesses, south, 0.4 mi",
+   "distance_m": 686,
+   "compass": "S",
+   "sector": [
+    337.7,
+    40.7
+   ],
+   "buildings": 3,
+   "homes": 0,
+   "exposure_share": 0.0324
+  },
+  {
+   "kind": "workplaces",
+   "name": "Industrial Park Rd businesses, southeast, 0.4 mi",
+   "distance_m": 690,
+   "compass": "SE",
+   "sector": [
+    290.5,
+    44.8
+   ],
+   "buildings": 3,
+   "homes": 0,
+   "exposure_share": 0.0565
+  },
+  {
+   "kind": "workplaces",
+   "name": "Industrial Park Rd businesses, southeast, 0.5 mi",
+   "distance_m": 733,
+   "compass": "SE",
+   "sector": [
+    268.2,
+    50.3
+   ],
+   "buildings": 6,
+   "homes": 0,
+   "exposure_share": 0.0965
+  },
+  {
+   "kind": "workplaces",
+   "name": "Businesses 0.5 mi N",
+   "distance_m": 740,
+   "compass": "N",
+   "sector": [
+    157.8,
+    32.5
+   ],
+   "buildings": 3,
+   "homes": 0,
+   "exposure_share": 0.0249
+  },
+  {
+   "kind": "workplaces",
+   "name": "Cherry St businesses, east, 0.5 mi",
+   "distance_m": 754,
+   "compass": "E",
+   "sector": [
+    223.1,
+    48.1
+   ],
+   "buildings": 3,
+   "homes": 1,
+   "exposure_share": 0.097
+  },
+  {
+   "kind": "workplaces",
+   "name": "Commerce Way businesses, south, 0.5 mi",
+   "distance_m": 773,
+   "compass": "S",
+   "sector": [
+    355.7,
+    49.3
+   ],
+   "buildings": 4,
+   "homes": 0,
+   "exposure_share": 0.0771
+  },
+  {
+   "kind": "homes",
+   "name": "Plymouth Rock Ter homes",
+   "distance_m": 789,
+   "compass": "NE",
+   "sector": [
+    227.6,
+    35.9
+   ],
+   "buildings": 8,
+   "homes": 5,
+   "exposure_share": 0.075
+  },
+  {
+   "kind": "homes",
+   "name": "Smelt Pond Rd home",
+   "distance_m": 813,
+   "compass": "W",
+   "sector": [
+    87.2,
+    31.9
+   ],
+   "buildings": 1,
+   "homes": 1,
+   "exposure_share": 0.0114
+  },
+  {
+   "kind": "homes",
+   "name": "Industrial Park Rd homes",
+   "distance_m": 852,
+   "compass": "E",
+   "sector": [
+    253.0,
+    35.5
+   ],
+   "buildings": 2,
+   "homes": 2,
+   "exposure_share": 0.0636
+  },
+  {
+   "kind": "workplaces",
+   "name": "Commerce Way businesses, south, 0.6 mi",
+   "distance_m": 904,
+   "compass": "S",
+   "sector": [
+    354.5,
+    54.6
+   ],
+   "buildings": 9,
+   "homes": 0,
+   "exposure_share": 0.0771
+  },
+  {
+   "kind": "workplaces",
+   "name": "Colony Village Dr businesses",
+   "distance_m": 909,
+   "compass": "S",
+   "sector": [
+    3.4,
+    37.5
+   ],
+   "buildings": 4,
+   "homes": 0,
+   "exposure_share": 0.0692
+  },
+  {
+   "kind": "homes",
+   "name": "Columbus Rd home",
+   "distance_m": 937,
+   "compass": "NE",
+   "sector": [
+    218.2,
+    30.7
+   ],
+   "buildings": 1,
+   "homes": 1,
+   "exposure_share": 0.0722
+  },
+  {
+   "kind": "workplaces",
+   "name": "Mariner's Way businesses",
+   "distance_m": 939,
+   "compass": "SW",
+   "sector": [
+    19.0,
+    37.9
+   ],
+   "buildings": 4,
+   "homes": 2,
+   "exposure_share": 0.0768
+  },
+  {
+   "kind": "homes",
+   "name": "Smelt Pond Rd homes",
+   "distance_m": 955,
+   "compass": "W",
+   "sector": [
+    87.1,
+    44.7
+   ],
+   "buildings": 7,
+   "homes": 7,
+   "exposure_share": 0.016
+  },
+  {
+   "kind": "workplaces",
+   "name": "Gallen Rd businesses",
+   "distance_m": 960,
+   "compass": "N",
+   "sector": [
+    155.3,
+    55.1
+   ],
+   "buildings": 7,
+   "homes": 0,
+   "exposure_share": 0.089
+  },
+  {
+   "kind": "workplaces",
+   "name": "Aldrin Rd businesses",
+   "distance_m": 1007,
+   "compass": "E",
+   "sector": [
+    248.9,
+    46.3
+   ],
+   "buildings": 3,
+   "homes": 1,
+   "exposure_share": 0.1008
+  },
+  {
+   "kind": "homes",
+   "name": "Orense St homes",
+   "distance_m": 1014,
+   "compass": "NE",
+   "sector": [
+    214.9,
+    35.2
+   ],
+   "buildings": 4,
+   "homes": 3,
+   "exposure_share": 0.0902
+  },
+  {
+   "kind": "homes",
+   "name": "Monks Hill Rd homes, west, 0.6 mi",
+   "distance_m": 1023,
+   "compass": "W",
+   "sector": [
+    72.5,
+    39.8
+   ],
+   "buildings": 3,
+   "homes": 3,
+   "exposure_share": 0.0175
+  },
+  {
+   "kind": "workplaces",
+   "name": "William C Gould Junior Way businesses",
+   "distance_m": 1029,
+   "compass": "N",
+   "sector": [
+    180.1,
+    42.7
+   ],
+   "buildings": 3,
+   "homes": 1,
+   "exposure_share": 0.1108
+  },
+  {
+   "kind": "workplaces",
+   "name": "West Cherry St businesses",
+   "distance_m": 1068,
+   "compass": "E",
+   "sector": [
+    247.8,
+    33.3
+   ],
+   "buildings": 3,
+   "homes": 0,
+   "exposure_share": 0.0817
+  },
+  {
+   "kind": "homes",
+   "name": "North Triangle Dr homes, southeast",
+   "distance_m": 1099,
+   "compass": "SE",
+   "sector": [
+    311.0,
+    52.8
+   ],
+   "buildings": 138,
+   "homes": 138,
+   "exposure_share": 0.0461
+  },
+  {
+   "kind": "workplaces",
+   "name": "Armstrong Rd businesses, southeast, 0.7 mi",
+   "distance_m": 1119,
+   "compass": "SE",
+   "sector": [
+    296.6,
+    42.5
+   ],
+   "buildings": 3,
+   "homes": 1,
+   "exposure_share": 0.0565
+  },
+  {
+   "kind": "workplaces",
+   "name": "Businesses 0.7 mi S",
+   "distance_m": 1134,
+   "compass": "S",
+   "sector": [
+    310.9,
+    53.1
+   ],
+   "buildings": 2,
+   "homes": 1,
+   "exposure_share": 0.0461
+  },
+  {
+   "kind": "homes",
+   "name": "Homes 0.7 mi NW",
+   "distance_m": 1146,
+   "compass": "NW",
+   "sector": [
+    108.1,
+    32.5
+   ],
+   "buildings": 3,
+   "homes": 3,
+   "exposure_share": 0.0092
+  },
+  {
+   "kind": "homes",
+   "name": "Monks Hill Rd homes, west, 0.7 mi",
+   "distance_m": 1170,
+   "compass": "W",
+   "sector": [
+    78.8,
+    32.1
+   ],
+   "buildings": 3,
+   "homes": 3,
+   "exposure_share": 0.0175
+  },
+  {
+   "kind": "homes",
+   "name": "Garibaldi St homes",
+   "distance_m": 1170,
+   "compass": "NE",
+   "sector": [
+    221.6,
+    39.1
+   ],
+   "buildings": 17,
+   "homes": 17,
+   "exposure_share": 0.075
+  },
+  {
+   "kind": "workplaces",
+   "name": "Armstrong Rd businesses, southeast, 0.7 mi",
+   "distance_m": 1185,
+   "compass": "SE",
+   "sector": [
+    267.1,
+    49.2
+   ],
+   "buildings": 6,
+   "homes": 2,
+   "exposure_share": 0.0965
+  },
+  {
+   "kind": "homes",
+   "name": "Homes 0.8 mi W",
+   "distance_m": 1214,
+   "compass": "W",
+   "sector": [
+    86.9,
+    31.3
+   ],
+   "buildings": 2,
+   "homes": 2,
+   "exposure_share": 0.0114
+  },
+  {
+   "kind": "workplaces",
+   "name": "Resnik Rd businesses",
+   "distance_m": 1224,
+   "compass": "S",
+   "sector": [
+    333.4,
+    52.9
+   ],
+   "buildings": 13,
+   "homes": 0,
+   "exposure_share": 0.0466
+  },
+  {
+   "kind": "homes",
+   "name": "Pilgrim Trl homes",
+   "distance_m": 1261,
+   "compass": "SE",
+   "sector": [
+    299.1,
+    42.5
+   ],
+   "buildings": 139,
+   "homes": 139,
+   "exposure_share": 0.0652
+  },
+  {
+   "kind": "homes",
+   "name": "Ocean Hill Dr homes",
+   "distance_m": 1262,
+   "compass": "N",
+   "sector": [
+    166.7,
+    72.7
+   ],
+   "buildings": 252,
+   "homes": 251,
+   "exposure_share": 0.1395
+  },
+  {
+   "kind": "workplaces",
+   "name": "Marion Dr businesses, north, 0.8 mi",
+   "distance_m": 1356,
+   "compass": "N",
+   "sector": [
+    132.7,
+    51.3
+   ],
+   "buildings": 8,
+   "homes": 0,
+   "exposure_share": 0.0176
+  },
+  {
+   "kind": "homes",
+   "name": "Homes 0.9 mi NW",
+   "distance_m": 1390,
+   "compass": "NW",
+   "sector": [
+    95.7,
+    41.3
+   ],
+   "buildings": 7,
+   "homes": 7,
+   "exposure_share": 0.0114
+  },
+  {
+   "kind": "homes",
+   "name": "Cherry St homes",
+   "distance_m": 1409,
+   "compass": "NE",
+   "sector": [
+    215.4,
+    60.5
+   ],
+   "buildings": 116,
+   "homes": 115,
+   "exposure_share": 0.1323
+  },
+  {
+   "kind": "homes",
+   "name": "Mariner's Way homes",
+   "distance_m": 1445,
+   "compass": "SW",
+   "sector": [
+    8.8,
+    47.5
+   ],
+   "buildings": 76,
+   "homes": 76,
+   "exposure_share": 0.0857
+  },
+  {
+   "kind": "homes",
+   "name": "Liberty St homes",
+   "distance_m": 1480,
+   "compass": "E",
+   "sector": [
+    233.4,
+    55.4
+   ],
+   "buildings": 114,
+   "homes": 109,
+   "exposure_share": 0.0998
+  },
+  {
+   "kind": "workplaces",
+   "name": "Commerce Way businesses, south, 0.9 mi",
+   "distance_m": 1520,
+   "compass": "S",
+   "sector": [
+    0.5,
+    33.3
+   ],
+   "buildings": 5,
+   "homes": 0,
+   "exposure_share": 0.0461
+  },
+  {
+   "kind": "homes",
+   "name": "North Triangle Dr homes, south",
+   "distance_m": 1564,
+   "compass": "S",
+   "sector": [
+    322.4,
+    32.8
+   ],
+   "buildings": 4,
+   "homes": 4,
+   "exposure_share": 0.0254
+  },
+  {
+   "kind": "workplaces",
+   "name": "Marion Dr businesses, north, 1.0 mi",
+   "distance_m": 1592,
+   "compass": "N",
+   "sector": [
+    142.0,
+    37.3
+   ],
+   "buildings": 8,
+   "homes": 0,
+   "exposure_share": 0.0096
+  },
+  {
+   "kind": "homes",
+   "name": "Raboth Rd homes",
+   "distance_m": 1595,
+   "compass": "NW",
+   "sector": [
+    107.7,
+    31.7
+   ],
+   "buildings": 3,
+   "homes": 3,
+   "exposure_share": 0.0073
+  },
+  {
+   "kind": "homes",
+   "name": "Megansett Dr homes",
+   "distance_m": 1669,
+   "compass": "S",
+   "sector": [
+    333.8,
+    49.6
+   ],
+   "buildings": 50,
+   "homes": 50,
+   "exposure_share": 0.0466
+  },
+  {
+   "kind": "homes",
+   "name": "Plympton Rd homes",
+   "distance_m": 1697,
+   "compass": "S",
+   "sector": [
+    5.0,
+    32.0
+   ],
+   "buildings": 4,
+   "homes": 4,
+   "exposure_share": 0.0461
+  },
+  {
+   "kind": "homes",
+   "name": "Country Club Way homes",
+   "distance_m": 1854,
+   "compass": "NW",
+   "sector": [
+    123.3,
+    31.9
+   ],
+   "buildings": 3,
+   "homes": 3,
+   "exposure_share": 0.0059
+  },
+  {
+   "kind": "homes",
+   "name": "Jamie's Path homes",
+   "distance_m": 1860,
+   "compass": "S",
+   "sector": [
+    1.3,
+    36.3
+   ],
+   "buildings": 12,
+   "homes": 12,
+   "exposure_share": 0.0461
+  },
+  {
+   "kind": "homes",
+   "name": "Prospect St homes",
+   "distance_m": 1861,
+   "compass": "N",
+   "sector": [
+    155.2,
+    36.2
+   ],
+   "buildings": 13,
+   "homes": 13,
+   "exposure_share": 0.0249
+  },
+  {
+   "kind": "homes",
+   "name": "Samoset St homes",
+   "distance_m": 1868,
+   "compass": "SE",
+   "sector": [
+    302.5,
+    35.5
+   ],
+   "buildings": 7,
+   "homes": 7,
+   "exposure_share": 0.0372
+  },
+  {
+   "kind": "homes",
+   "name": "Homes 1.2 mi NW",
+   "distance_m": 1875,
+   "compass": "NW",
+   "sector": [
+    127.7,
+    33.2
+   ],
+   "buildings": 2,
+   "homes": 2,
+   "exposure_share": 0.0094
+  },
+  {
+   "kind": "homes",
+   "name": "Oak Ridge Rd homes",
+   "distance_m": 1877,
+   "compass": "E",
+   "sector": [
+    256.6,
+    34.1
+   ],
+   "buildings": 11,
+   "homes": 11,
+   "exposure_share": 0.0827
+  },
+  {
+   "kind": "homes",
+   "name": "Duck Plain Rd homes",
+   "distance_m": 1903,
+   "compass": "E",
+   "sector": [
+    262.1,
+    32.4
+   ],
+   "buildings": 4,
+   "homes": 4,
+   "exposure_share": 0.0626
+  },
+  {
+   "kind": "homes",
+   "name": "Willow Bend Blvd homes",
+   "distance_m": 1965,
+   "compass": "SW",
+   "sector": [
+    28.2,
+    32.3
+   ],
+   "buildings": 4,
+   "homes": 4,
+   "exposure_share": 0.0759
+  },
+  {
+   "kind": "homes",
+   "name": "Homes 1.2 mi NE",
+   "distance_m": 1979,
+   "compass": "NE",
+   "sector": [
+    210.2,
+    31.6
+   ],
+   "buildings": 2,
+   "homes": 2,
+   "exposure_share": 0.0722
+  },
+  {
+   "kind": "possibly_on_site",
+   "name": "Building near the pin, 160 ft NE",
+   "distance_m": 39,
+   "compass": "NE",
+   "sector": [
+    212.7,
+    48.3
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.1103
+  },
+  {
+   "kind": "possibly_on_site",
+   "name": "Building near the pin, 250 ft E",
+   "distance_m": 71,
+   "compass": "E",
+   "sector": [
+    254.2,
+    36.8
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.0827
+  },
+  {
+   "kind": "possibly_on_site",
+   "name": "Building near the pin, 340 ft E",
+   "distance_m": 94,
+   "compass": "E",
+   "sector": [
+    241.3,
+    37.5
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.0602
+  },
+  {
+   "kind": "possibly_on_site",
+   "name": "Building near the pin, 420 ft NE",
+   "distance_m": 114,
+   "compass": "NE",
+   "sector": [
+    206.6,
+    38.1
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.1157
+  },
+  {
+   "kind": "possibly_on_site",
+   "name": "Building near the pin, 490 ft NE",
+   "distance_m": 139,
+   "compass": "NE",
+   "sector": [
+    207.1,
+    35.7
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.1157
+  },
+  {
+   "kind": "possibly_on_site",
+   "name": "Building near the pin, 510 ft E",
+   "distance_m": 150,
+   "compass": "E",
+   "sector": [
+    265.0,
+    34.5
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.0626
+  },
+  {
+   "kind": "possibly_on_site",
+   "name": "Building near the pin, 550 ft S",
+   "distance_m": 131,
+   "compass": "S",
+   "sector": [
+    348.5,
+    58.9
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.084
+  }
+ ]
+}
