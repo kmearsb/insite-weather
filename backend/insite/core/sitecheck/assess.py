@@ -1,0 +1,225 @@
+"""The site check from loaded inputs to findings (design §4). Pure: no I/O."""
+
+from __future__ import annotations
+
+import hashlib
+from collections.abc import Sequence
+
+import numpy as np
+from shapely import Geometry, union_all
+
+from .buildings import prepare_buildings, split_on_site
+from .cluster import group_buildings
+from .corrections import Correction, apply_corrections, carry_over, excluded_areas
+from .facts import ORIGIN, display_outline, outline_facts
+from .geo import SiteFrame
+from .model import (
+    OCCUPIED_USES,
+    Assessment,
+    Building,
+    ExitRoad,
+    Finding,
+    FindingKind,
+    Receptor,
+    SiteInputs,
+)
+from .naming import RoadNamer, cluster_name, division_name, fallback_name, make_unique
+from .params import DEFAULT_PARAMS, SiteCheckParams
+from .receptors import find_receptors
+from .summary import summarize
+from .windrose import sector_share, wind_rose
+
+NON_VEHICLE_ROADS = frozenset(
+    {
+        "footway",
+        "path",
+        "cycleway",
+        "pedestrian",
+        "steps",
+        "bridleway",
+        "corridor",
+        "sidewalk",
+        "crosswalk",
+    }
+)
+
+
+def _finding_id(site_key: str, kind: str, geom: Geometry, members: Sequence[str]) -> str:
+    c = geom.centroid
+    key = f"{site_key}|{kind}|{round(c.x, -1)}|{round(c.y, -1)}|{','.join(sorted(members)[:8])}"
+    return hashlib.sha1(key.encode()).hexdigest()[:16]
+
+
+def _source(buildings: Sequence[Building]) -> str:
+    sources = {b.source for b in buildings}
+    return "both" if len(sources) > 1 else (next(iter(sources)) if sources else "places")
+
+
+def _cluster_findings(
+    site_key: str,
+    groups: list[list[int]],
+    buildings: Sequence[Building],
+    namer: RoadNamer,
+    divisions: list[tuple[str, str, object]],
+    params: SiteCheckParams,
+) -> list[Finding]:
+    out: list[Finding] = []
+    for g in groups:
+        members = [buildings[i] for i in g]
+        homes = sum(1 for b in members if b.use == "home")
+        kind: FindingKind = "homes" if homes / len(members) >= params.home_share else "workplaces"
+        footprints = union_all([b.footprint for b in members])
+        facts = outline_facts(footprints, params)
+        centroids = [b.centroid for b in members]
+        base = division_name(centroids, divisions, params.division_share) or namer.name_for(centroids)
+        out.append(
+            Finding(
+                id=_finding_id(site_key, kind, footprints, [b.id for b in members]),
+                kind=kind,
+                name=cluster_name(
+                    base, kind, homes if kind == "homes" else len(members), facts.distance_m, facts.compass
+                ),
+                outline=display_outline(footprints),
+                distance_m=facts.distance_m,
+                bearing_deg=facts.bearing_deg,
+                compass=facts.compass,
+                sector=facts.sector,
+                building_count=len(members),
+                home_count=homes,
+                source=_source(members),
+                member_ids=tuple(b.id for b in members),
+            )
+        )
+    return out
+
+
+def _receptor_findings(site_key: str, receptors: Sequence[Receptor], params: SiteCheckParams) -> list[Finding]:
+    out: list[Finding] = []
+    for r in receptors:
+        facts = outline_facts(r.outline, params)
+        name = r.name or fallback_name(r.kind, facts.distance_m, facts.compass)
+        out.append(
+            Finding(
+                id=_finding_id(site_key, r.kind, r.outline, [*r.place_ids, *r.building_ids]),
+                kind=r.kind,
+                name=name,
+                outline=display_outline(r.outline),
+                distance_m=facts.distance_m,
+                bearing_deg=facts.bearing_deg,
+                compass=facts.compass,
+                sector=facts.sector,
+                building_count=len(r.building_ids),
+                source=r.source,
+                member_ids=(*r.place_ids, *r.building_ids),
+            )
+        )
+    return out
+
+
+def _near_pin_findings(site_key: str, near: Sequence[Building], params: SiteCheckParams) -> list[Finding]:
+    out: list[Finding] = []
+    for b in near:
+        facts = outline_facts(b.footprint, params)
+        out.append(
+            Finding(
+                id=_finding_id(site_key, "possibly_on_site", b.footprint, [b.id]),
+                kind="possibly_on_site",
+                name=f"Building near the pin, {facts.compass}",
+                outline=display_outline(b.footprint),
+                distance_m=facts.distance_m,
+                bearing_deg=facts.bearing_deg,
+                compass=facts.compass,
+                sector=facts.sector,
+                building_count=1,
+                home_count=int(b.use == "home"),
+                source=b.source,
+                member_ids=(b.id,),
+            )
+        )
+    return out
+
+
+def assess(
+    site_key: str,
+    lat: float,
+    lon: float,
+    inputs: SiteInputs,
+    params: SiteCheckParams = DEFAULT_PARAMS,
+    corrections: Sequence[Correction] = (),
+) -> Assessment:
+    frame = SiteFrame(lat, lon)
+    warnings: list[str] = []
+
+    excluded = [frame.to_local(g) for g in inputs.excluded_areas] + excluded_areas(corrections)
+    buildings = prepare_buildings(inputs.buildings, frame, params, excluded)
+    near, rest = split_on_site(buildings, params)
+
+    receptors = find_receptors(inputs.places, buildings, frame, params)
+    receptor_buildings = {bid for r in receptors for bid in r.building_ids}
+    to_cluster = [b for b in rest if b.use in OCCUPIED_USES and b.id not in receptor_buildings]
+    points = np.array([[b.centroid.x, b.centroid.y] for b in to_cluster]).reshape(-1, 2)
+    groups = group_buildings(points, params)
+
+    divisions = [(d.name, d.subtype, frame.to_local(d.geometry)) for d in inputs.divisions]
+    namer = RoadNamer(
+        [(r.name or "", r.road_class, frame.to_local(r.geometry)) for r in inputs.roads], params.name_road_search_m
+    )
+
+    clusters = _cluster_findings(site_key, groups, to_cluster, namer, divisions, params)
+    receptor_findings = _receptor_findings(site_key, receptors, params)
+    near_findings = _near_pin_findings(site_key, near, params)
+
+    findings = (
+        sorted(receptor_findings, key=lambda f: f.distance_m)
+        + sorted(clusters, key=lambda f: f.distance_m)
+        + sorted(near_findings, key=lambda f: f.distance_m)
+    )
+    unique = make_unique([f.name for f in findings], [f.compass for f in findings], [f.distance_m for f in findings])
+    for f, n in zip(findings, unique, strict=True):
+        f.name = n
+
+    if corrections:
+        findings = apply_corrections(findings, carry_over(corrections, findings), params)
+
+    rose = None
+    if inputs.wind is not None and len(inputs.wind.speed_ms) > 0:
+        rose = wind_rose(inputs.wind)
+        for f in findings:
+            f.exposure_share = sector_share(inputs.wind, f.sector, params.boost_min_speed_ms)
+            f.dust_share = sector_share(inputs.wind, f.sector, params.dust_speed_ms)
+    else:
+        warnings.append("No wind history: exposure shares are missing; sectors still apply.")
+
+    exit_roads: list[ExitRoad] = []
+    for r in inputs.roads:
+        if (r.road_class or "") in NON_VEHICLE_ROADS:
+            continue
+        line = frame.to_local(r.geometry)
+        d = float(line.distance(ORIGIN))
+        if d <= params.exit_road_m:
+            exit_roads.append(ExitRoad(r.id, r.name, r.road_class, line, d))
+    exit_roads.sort(key=lambda e: e.distance_m)
+
+    stats: dict[str, int | float] = {
+        "buildings_used": len(buildings),
+        "buildings_inferred_homes": sum(1 for b in buildings if b.inferred),
+        "buildings_near_pin": len(near),
+        "clusters": len(clusters),
+        "homes": sum(f.home_count for f in clusters if f.kind == "homes"),
+        "receptors": len(receptor_findings),
+        "exit_roads": len(exit_roads),
+    }
+    data_versions = dict(inputs.data_versions)
+    if inputs.wind is not None:
+        data_versions.setdefault("wind", inputs.wind.source)
+    return Assessment(
+        status="partial" if rose is None else "done",
+        params=params.as_dict(),
+        data_versions=data_versions,
+        findings=findings,
+        exit_roads=exit_roads,
+        wind_rose=rose,
+        summary=summarize(findings, params.radius_m),
+        stats=stats,
+        warnings=warnings,
+    )

@@ -1,0 +1,67 @@
+[project]
+name = "insite-backend"
+version = "0.1.0"
+description = "InSite Weather back end: rules, hourly check, site check, web API"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0",
+    "shapely>=2.0",
+    "pyproj>=3.6",
+]
+
+[project.optional-dependencies]
+# Readers for real data (network required)
+data = [
+    "duckdb>=1.1",
+    "httpx>=0.27",
+]
+# NOAA URMA wind history from dynamical.org's Icechunk Zarr copy
+urma = [
+    "xarray>=2024.10",
+    "zarr>=3.0",
+    "icechunk>=0.2",
+]
+db = [
+    "psycopg[binary]>=3.2",
+]
+
+[project.scripts]
+insite-sitecheck = "insite.assessment.cli:main"
+geo-build = "insite.assessment.fema:geo_build_main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "hypothesis>=6.100",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["insite"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "SIM108"]
+
+[tool.ruff.lint.per-file-ignores]
+"insite/assessment/output.py" = ["E501"]   # inline HTML/JS template
+"insite/assessment/overture.py" = ["E501"] # SQL select lists
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+exclude = ["tests/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

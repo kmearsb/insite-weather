@@ -92,7 +92,7 @@ Everything is projected to an **azimuthal equidistant projection centred on the 
 | `unknown` | Unclassified | none |
 
 3. **Merge:** keep every FEMA footprint; add an Overture footprint only if it touches no FEMA footprint. FEMA wins because it carries occupancy for every US building over 450 sq ft.
-4. **Untyped footprints:** an `unknown` building with a footprint of 50–500 m² is treated as a home; others are dropped. Counting a shed as a home can only tighten an alert, which is the safe direction.
+4. **Untyped footprints:** an Overture footprint with no subtype is first classed from its OSM `class` where it has one (house, apartments → home; school → school; garage, shed, barn → ignore). Any building still `unknown` counts as a home if its footprint is 50–500 m², and is dropped otherwise. Counting a shed as a home can only tighten an alert, which is the safe direction.
 
 ### 4.3 Possibly part of the site
 
@@ -116,9 +116,9 @@ For each cluster:
 
 ### 4.6 Sensitive receptors
 
-From Overture places within 2 km, keeping `operating_status` not permanently closed and `confidence` ≥ 0.5:
+From Overture places within 2 km, keeping `operating_status` not permanently closed and `confidence` ≥ 0.5. Matching looks at the place's most specific labels (taxonomy primary first, then `basic_category` and alternates) and stops at the first that decides; parent labels in the hierarchy are ignored, since "education" would also match a driving school.
 
-| Kind | A place matches when any taxonomy label or `basic_category` contains |
+| Kind | A label matches when it contains |
 |---|---|
 | `school` | `school`, `preschool`, `kindergarten` (not `driving_school`, `music_school`) |
 | `child_care` | `child_care`, `day_care` |
@@ -128,7 +128,8 @@ From Overture places within 2 km, keeping `operating_status` not permanently clo
 
 - Places of the same kind within 100 m are one receptor (the highest-confidence name wins).
 - A receptor's outline is the footprint that contains its point (or the nearest within 50 m); otherwise a 50 m circle, or 100 m for parks.
-- FEMA Education buildings of 500 m² or more with no school place nearby become an unnamed school receptor.
+- Other school buildings within 150 m of a named school (portables, a gym) join its campus outline; hospitals do the same with medical buildings.
+- FEMA Education buildings with 500 m² or more of floor area between them and no school place nearby become an unnamed school receptor.
 - Each receptor is its own finding, kept out of the neighbor clusters, so "Ridgeview Elementary" is never folded into "Elm St homes".
 
 ### 4.7 Exposure sectors
@@ -189,33 +190,16 @@ def receptor_boost(tier: Tier, wind_speed_ms: float, wind_from_deg: float,
 
 Same tables as the parent design (§10), with these columns made explicit:
 
-```sql
-create table assessment_runs (
-  id uuid primary key, site_id uuid not null references sites, reason text not null,
-  status text not null,                      -- running|done|partial|failed
-  params_version int not null, params jsonb not null, data_versions jsonb not null,
-  wind_rose jsonb, exit_roads jsonb, summary text, stats jsonb,
-  started_at timestamptz not null default now(), finished_at timestamptz
-);
-create table receptor_clusters (
-  id uuid primary key, run_id uuid not null references assessment_runs on delete cascade,
-  site_id uuid not null references sites,
-  kind text not null,   -- homes|workplaces|school|child_care|hospital|care_home|park|possibly_on_site
-  name text not null, building_count int not null default 0, home_count int not null default 0,
-  area geography(Polygon, 4326) not null, centroid geography(Point, 4326) not null,
-  distance_m real not null, bearing_deg real not null, compass text not null,
-  sector_min_deg real not null, sector_max_deg real not null,
-  exposure_share real, dust_share real, source text not null    -- fema|overture|both|places
-);
-create table assessment_corrections (        -- append-only
-  id uuid primary key, site_id uuid not null references sites, target_id uuid,
-  action text not null,                      -- confirm|rename|remove|add|on_site
-  value jsonb, user_id uuid references profiles, created_at timestamptz not null default now()
-);
-create view exposure_sectors as ...          -- current run per site, corrections applied, removed findings dropped
-```
+The migration is `supabase/migrations/20261215000100_site_check.sql` (it builds on `20261215000000_core_sites.sql`). In outline:
 
-The source buildings, places and hourly wind series are never stored.
+| Table or view | Holds |
+|---|---|
+| `assessment_runs` | One row per run: status, parameter version and values, data versions, wind rose, exit roads, summary, stats, warnings, start and finish times |
+| `receptor_clusters` | One row per finding of a run: kind, name, status (with corrections up to that run applied), `user_added`, counts, outline and centroid (`geography`), distance, bearing, compass word, sector, exposure and dust shares, source, and the run's stable `finding_key` |
+| `assessment_corrections` | Append-only (a trigger refuses updates and deletes). `value` keeps a GeoJSON snapshot of the target's outline, so the next run can find it again; an added finding also stores its computed distance and sector |
+| `exposure_sectors` (view) | The current run's findings that can receive dust, minus anything removed, with names and statuses from corrections made since that run, plus findings added since. `security_invoker`, so row-level security on the tables applies |
+
+Corrections made before a run are applied by the run itself (`assess(corrections=...)`); the view only has to apply the ones made after it. The source buildings, places and hourly wind series are never stored.
 
 ## 8. Code layout
 
@@ -229,8 +213,10 @@ backend/insite/core/sitecheck/     pure, no I/O
   naming.py        division, road and fallback names; suffixes; de-duplication
   windrose.py      rose and per-sector shares
   corrections.py   apply corrections, carry them across runs
+  facts.py         distance, direction and sector for any outline
   boost.py         receptor_boost
   summary.py       summary sentence
+  assess.py        the whole check, from loaded inputs to findings
   model.py         dataclasses shared by the above
 backend/insite/assessment/        I/O
   overture.py      DuckDB queries against a pinned Overture release
@@ -240,6 +226,8 @@ backend/insite/assessment/        I/O
   pipeline.py      run_site_check(site, sources) → AssessmentResult
   output.py        GeoJSON, run JSON and HTML map preview
   cli.py           insite-sitecheck command
+backend/insite/db/sitecheck.py    save a run, append a correction, load corrections for a re-run
+supabase/migrations/              core sites tables and the site check tables
 ```
 
 ## 9. Running locally
@@ -249,10 +237,11 @@ cd backend
 uv sync
 uv run insite-sitecheck --demo --out out/demo                      # offline, synthetic neighborhood
 uv run insite-sitecheck --lat 34.9530 --lon -120.4357 --out out/smx \
-    --fema data/fema_CA.parquet --overture-release 2026-11-19.0 --wind iem:SMX
+    --fema data/fema_CA.parquet --overture-release 2026-09-23.1 --wind iem:SMX \
+    --extract data/extracts/smx
 ```
 
-Each run writes `findings.geojson`, `run.json`, `summary.txt` and `map.html` (a self-contained preview that opens in a browser). Real-data runs need network access to the hosts in §3; the FEMA file comes from `uv run geo-build --state CA`.
+Each run writes `findings.geojson`, `run.json`, `summary.txt` and `map.html` (a preview that opens in a browser). Real-data runs need network access to the hosts in §3, plus DuckDB's `spatial` and `httpfs` extensions, which DuckDB downloads on first use. The FEMA file comes from `uv run geo-build --source <state .gdb.zip> --out data/fema_CA.parquet --state CA`. `--extract` saves the Overture rows near the site, so later runs (and golden tests) can work offline with `--overture-base data/extracts/smx`. Use a current Overture release; 2026-09-23.1 is the first with the `taxonomy` place categories.
 
 ## 10. Testing
 
@@ -281,8 +270,8 @@ A 2 km Overture query reads only the row groups that overlap the site (a few MB)
 
 ## 13. Build plan
 
-1. **Pure logic with tests**, and the offline demo on a synthetic neighborhood (this branch).
+1. **Done (branch `site-check`):** pure logic with tests, the offline demo on a synthetic neighborhood, the Overture/FEMA/wind readers, the command line with GeoJSON and map outputs, the migrations, and saving runs and corrections (tested against local Postgres with PostGIS).
 2. **Real readers** run on a networked machine against the Santa Maria pilot site; tune parameters; freeze extracts for golden tests.
-3. **Persistence and Modal:** migration, `site_assessment` function, API routes for findings, corrections and re-runs.
+3. **Modal and API:** the `site_assessment` function and API routes for findings, corrections and re-runs.
 4. **Site page:** map, findings list, corrections (design boards 6.1–6.4).
 5. **Hourly check:** the receptor boost wired into dust evaluation.

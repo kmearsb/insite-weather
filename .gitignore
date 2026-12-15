@@ -13,3 +13,6 @@ build/
 cdk.out/
 dist/
 node_modules/
+backend/out/
+backend/data/
+.hypothesis/
