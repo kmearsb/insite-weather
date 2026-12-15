@@ -79,14 +79,20 @@ def use_of(raw: RawBuilding) -> Use:
 
 
 def merge_buildings(
-    raw: Iterable[RawBuilding], frame: SiteFrame, params: SiteCheckParams, excluded_local: Sequence[Geometry] = ()
+    raw: Iterable[RawBuilding],
+    frame: SiteFrame,
+    params: SiteCheckParams,
+    excluded_local: Sequence[Geometry] = (),
+    search_area: Geometry | None = None,
 ) -> list[Building]:
-    """Project, classify and merge FEMA and Overture footprints inside the search radius, keeping every use.
+    """Project, classify and merge FEMA and Overture footprints inside the search area, keeping every use.
+
+    The search area is radius_m around the confirmed boundary, or around the pin without one.
 
     FEMA wins: an Overture footprint is kept only if it touches no FEMA footprint.
     Buildings inside an area the user marked as part of the site are dropped.
     """
-    radius = Point(0.0, 0.0).buffer(params.radius_m, quad_segs=32)
+    radius = search_area if search_area is not None else Point(0.0, 0.0).buffer(params.radius_m, quad_segs=32)
     fema: list[Building] = []
     overture: list[Building] = []
     for r in raw:

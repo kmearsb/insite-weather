@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 
 import numpy as np
-from shapely import STRtree, union_all
+from shapely import Geometry, STRtree, union_all
 from shapely.geometry import Point
 
 from .cluster import dbscan
@@ -140,9 +140,17 @@ def receptor_kind(place: RawPlace) -> ReceptorKind | None:
 
 
 def find_receptors(
-    places: Iterable[RawPlace], buildings: Sequence[Building], frame: SiteFrame, params: SiteCheckParams
+    places: Iterable[RawPlace],
+    buildings: Sequence[Building],
+    frame: SiteFrame,
+    params: SiteCheckParams,
+    site: Geometry | None = None,
+    search_area: Geometry | None = None,
 ) -> list[Receptor]:
-    """Receptors from places, plus unnamed schools from large education buildings."""
+    """Receptors from places, plus unnamed schools from large education buildings.
+
+    With a confirmed boundary, places inside it are the site itself and are skipped.
+    """
     origin = Point(0.0, 0.0)
     candidates: list[tuple[ReceptorKind, RawPlace, Point]] = []
     for p in places:
@@ -154,7 +162,10 @@ def find_receptors(
         if kind is None:
             continue
         pt = frame.to_local(p.geometry)
-        if pt.distance(origin) > params.radius_m:
+        if search_area is not None:
+            if not search_area.covers(pt) or (site is not None and site.covers(pt)):
+                continue
+        elif pt.distance(origin) > params.radius_m:
             continue
         candidates.append((kind, p, pt))
 

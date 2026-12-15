@@ -7,7 +7,7 @@ from collections import Counter
 from collections.abc import Sequence
 
 import numpy as np
-from shapely import Geometry, union_all
+from shapely import Geometry, STRtree, union_all
 
 from .buildings import classify_buildings, merge_buildings, split_on_site
 from .cluster import group_buildings
@@ -21,6 +21,7 @@ from .model import (
     ExitRoad,
     Finding,
     FindingKind,
+    RawParcel,
     Receptor,
     SiteInputs,
 )
@@ -63,6 +64,7 @@ def _cluster_findings(
     namer: RoadNamer,
     divisions: list[tuple[str, str, object]],
     params: SiteCheckParams,
+    site: Geometry | None = None,
 ) -> list[Finding]:
     out: list[Finding] = []
     for g in groups:
@@ -70,7 +72,7 @@ def _cluster_findings(
         homes = sum(1 for b in members if b.use == "home")
         kind: FindingKind = "homes" if homes / len(members) >= params.home_share else "workplaces"
         footprints = union_all([b.footprint for b in members])
-        facts = outline_facts(footprints, params)
+        facts = outline_facts(footprints, params, site)
         centroids = [b.centroid for b in members]
         base = division_name(centroids, divisions, params.division_share) or namer.name_for(centroids)
         out.append(
@@ -94,10 +96,12 @@ def _cluster_findings(
     return out
 
 
-def _receptor_findings(site_key: str, receptors: Sequence[Receptor], params: SiteCheckParams) -> list[Finding]:
+def _receptor_findings(
+    site_key: str, receptors: Sequence[Receptor], params: SiteCheckParams, site: Geometry | None = None
+) -> list[Finding]:
     out: list[Finding] = []
     for r in receptors:
-        facts = outline_facts(r.outline, params)
+        facts = outline_facts(r.outline, params, site)
         name = r.name or fallback_name(r.kind, facts.distance_m, facts.compass)
         out.append(
             Finding(
@@ -147,6 +151,25 @@ def _near_pin_findings(site_key: str, near: Sequence[Building], params: SiteChec
     return out
 
 
+def _industrial_land_is_not_a_neighbor(
+    buildings: list[Building], parcels: Sequence[RawParcel], frame: SiteFrame
+) -> list[Building]:
+    """Businesses and untyped buildings on industrial parcels are not mapped (design §4.2).
+
+    Homes keep their use: a house on industrial land is still somebody's home.
+    """
+    industrial = [frame.to_local(p.geometry) for p in parcels if p.land_use == "industrial"]
+    if not industrial:
+        return buildings
+    tree = STRtree(industrial)
+    out: list[Building] = []
+    for b in buildings:
+        if b.use in ("workplace", "unknown") and len(tree.query(b.centroid, predicate="intersects")):
+            b = Building(b.id, b.source, b.footprint, "ignore")
+        out.append(b)
+    return out
+
+
 def assess(
     site_key: str,
     lat: float,
@@ -157,19 +180,30 @@ def assess(
 ) -> Assessment:
     frame = SiteFrame(lat, lon)
     warnings: list[str] = []
+    site = frame.to_local(inputs.boundary).buffer(0) if inputs.boundary is not None else None
+    search_area = site.buffer(params.radius_m, quad_segs=16) if site is not None else None
 
     excluded = [frame.to_local(g) for g in inputs.excluded_areas] + excluded_areas(corrections)
-    merged = merge_buildings(inputs.buildings, frame, params, excluded)
+    merged = merge_buildings(inputs.buildings, frame, params, excluded, search_area)
+    merged = _industrial_land_is_not_a_neighbor(merged, inputs.parcels, frame)
+    on_site: list[Building] = []
+    if site is not None:
+        # Buildings mostly inside the confirmed boundary are the site, not neighbors.
+        on_site = [b for b in merged if b.footprint.intersection(site).area >= 0.5 * b.area]
+        on_ids = {b.id for b in on_site}
+        merged = [b for b in merged if b.id not in on_ids]
     buildings = classify_buildings(merged, params)
-    # Anything near the pin may be part of the site, whatever its use (industrial included).
-    by_id = {b.id: b for b in buildings}
-    near, _ = split_on_site(
-        [by_id.get(b.id, b) for b in merged if b.area >= params.on_site_min_area_m2 or b.id in by_id], params
-    )
+    near: list[Building] = []
+    if site is None:
+        # No boundary yet: anything near the pin may be part of the site, whatever its use.
+        by_id = {b.id: b for b in buildings}
+        near, _ = split_on_site(
+            [by_id.get(b.id, b) for b in merged if b.area >= params.on_site_min_area_m2 or b.id in by_id], params
+        )
     near_ids = {b.id for b in near}
     rest = [b for b in buildings if b.id not in near_ids]
 
-    receptors = find_receptors(inputs.places, buildings, frame, params)
+    receptors = find_receptors(inputs.places, buildings, frame, params, site, search_area)
     receptor_buildings = {bid for r in receptors for bid in r.building_ids}
     to_cluster = [b for b in rest if b.use in OCCUPIED_USES and b.id not in receptor_buildings]
     points = np.array([[b.centroid.x, b.centroid.y] for b in to_cluster]).reshape(-1, 2)
@@ -180,8 +214,8 @@ def assess(
         [(r.name or "", r.road_class, frame.to_local(r.geometry)) for r in inputs.roads], params.name_road_search_m
     )
 
-    clusters = _cluster_findings(site_key, groups, to_cluster, namer, divisions, params)
-    receptor_findings = _receptor_findings(site_key, receptors, params)
+    clusters = _cluster_findings(site_key, groups, to_cluster, namer, divisions, params, site)
+    receptor_findings = _receptor_findings(site_key, receptors, params, site)
     near_findings = _near_pin_findings(site_key, near, params)
 
     named = sorted(receptor_findings, key=lambda f: f.distance_m) + sorted(clusters, key=lambda f: f.distance_m)
@@ -207,7 +241,7 @@ def assess(
         if (r.road_class or "") in NON_VEHICLE_ROADS:
             continue
         line = frame.to_local(r.geometry)
-        d = float(line.distance(ORIGIN))
+        d = float(line.distance(site if site is not None else ORIGIN))
         if d <= params.exit_road_m:
             exit_roads.append(ExitRoad(r.id, r.name, r.road_class, line, d))
     exit_roads.sort(key=lambda e: e.distance_m)
@@ -216,6 +250,7 @@ def assess(
         "buildings_used": len(buildings),
         "buildings_inferred_homes": sum(1 for b in buildings if b.inferred),
         "buildings_near_pin": len(near),
+        "buildings_on_site": len(on_site),
         "clusters": len(clusters),
         "homes": sum(f.home_count for f in clusters if f.kind == "homes"),
         "receptors": len(receptor_findings),
@@ -231,7 +266,7 @@ def assess(
         findings=findings,
         exit_roads=exit_roads,
         wind_rose=rose,
-        summary=summarize(findings, params.radius_m),
+        summary=summarize(findings, params.radius_m, from_boundary=site is not None),
         stats=stats,
         warnings=warnings,
     )

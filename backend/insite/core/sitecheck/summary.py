@@ -21,7 +21,9 @@ def _where(f: Finding, article: bool = True) -> str:
     return f"{'the ' if article else ''}{f.name}, {miles_label(f.distance_m)} {f.compass}"
 
 
-def summarize(findings: Sequence[Finding], radius_m: float) -> str:
+def summarize(findings: Sequence[Finding], radius_m: float, from_boundary: bool = False) -> str:
+    """Distances are from the site boundary when there is one, otherwise from the pin."""
+    within = f"{miles_label(radius_m)} of the site" if from_boundary else miles_label(radius_m)
     live = [f for f in findings if f.status != "removed"]
     homes = [f for f in live if f.kind == "homes"]
     receptors = sorted((f for f in live if f.kind in RECEPTOR_KINDS), key=lambda f: f.distance_m)
@@ -29,11 +31,11 @@ def summarize(findings: Sequence[Finding], radius_m: float) -> str:
     parts: list[str] = []
     if homes:
         groups = "group" if len(homes) == 1 else "groups"
-        parts.append(f"We found {n_homes} homes in {len(homes)} {groups} within {miles_label(radius_m)}.")
+        parts.append(f"We found {n_homes} homes in {len(homes)} {groups} within {within}.")
         closest = min(homes, key=lambda f: f.distance_m)
         parts.append(f"The closest are {_where(closest)}.")
     else:
-        parts.append(f"We found no homes within {miles_label(radius_m)}.")
+        parts.append(f"We found no homes within {within}.")
     if receptors:
         named = [_where(r, article=False) for r in receptors[:3]]
         more = f" and {len(receptors) - 3} more" if len(receptors) > 3 else ""

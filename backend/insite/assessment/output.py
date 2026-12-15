@@ -8,7 +8,8 @@ import math
 from pathlib import Path
 from typing import Any
 
-from shapely.geometry import Point, Polygon, mapping
+from shapely import Geometry, union_all
+from shapely.geometry import Point, Polygon, mapping, shape
 
 from insite.core.sitecheck.geo import COMPASS_16, Arc, SiteFrame, miles_label
 from insite.core.sitecheck.model import Assessment, Finding
@@ -58,11 +59,15 @@ def _finding_props(f: Finding) -> dict[str, Any]:
     }
 
 
-def to_geojson(result: Assessment, lat: float, lon: float, site_name: str) -> dict[str, Any]:
+def to_geojson(
+    result: Assessment, lat: float, lon: float, site_name: str, boundary: Geometry | None = None
+) -> dict[str, Any]:
     frame = SiteFrame(lat, lon)
     feats: list[dict[str, Any]] = [
         {"type": "Feature", "geometry": mapping(Point(lon, lat)), "properties": {"layer": "site", "name": site_name}}
     ]
+    if boundary is not None:
+        feats.append({"type": "Feature", "geometry": mapping(boundary), "properties": {"layer": "boundary"}})
     for f in result.findings:
         feats.append(
             {
@@ -98,10 +103,14 @@ def to_geojson(result: Assessment, lat: float, lon: float, site_name: str) -> di
     return {"type": "FeatureCollection", "features": feats}
 
 
-def run_record(result: Assessment, lat: float, lon: float, site_name: str) -> dict[str, Any]:
+def run_record(
+    result: Assessment, lat: float, lon: float, site_name: str, boundary: Geometry | None = None
+) -> dict[str, Any]:
     rose = result.wind_rose
     return {
         "site": {"name": site_name, "lat": lat, "lon": lon},
+        "boundary": None if boundary is None else mapping(boundary),
+        "distances_from": "boundary" if boundary is not None else "pin",
         "status": result.status,
         "summary": result.summary,
         "warnings": result.warnings,
@@ -240,7 +249,9 @@ data.features.filter(f => f.properties.layer === 'exit_road').forEach(f =>
     'Exit road: ' + (f.properties.name || f.properties.class)).addTo(map));
 const pin = L.circleMarker([site.geometry.coordinates[1], site.geometry.coordinates[0]],
   {radius:8,color:'#0F1720',weight:3,fillColor:'#FFC61A',fillOpacity:1}).bindTooltip(site.properties.name).addTo(map);
-L.circle(pin.getLatLng(),{radius:2000,color:'#0F1720',weight:1,dashArray:'3 5',fill:false}).addTo(map);
+const bnd = data.features.find(f => f.properties.layer === 'boundary');
+if (bnd) L.geoJSON(bnd,{style:{color:'#0F1720',weight:2.5,fillColor:'#FFC61A',fillOpacity:.12}}).bindTooltip('Site boundary').addTo(map);
+else L.circle(pin.getLatLng(),{radius:2000,color:'#0F1720',weight:1,dashArray:'3 5',fill:false}).addTo(map);
 map.fitBounds(layer.getBounds().extend(pin.getLatLng()).pad(0.15));
 function select(id){
   if (shown) map.removeLayer(shown);
@@ -265,8 +276,8 @@ findings.forEach(f => {
 """
 
 
-def map_html(result: Assessment, lat: float, lon: float, site_name: str) -> str:
-    gj = to_geojson(result, lat, lon, site_name)
+def map_html(result: Assessment, lat: float, lon: float, site_name: str, boundary: Geometry | None = None) -> str:
+    gj = to_geojson(result, lat, lon, site_name, boundary)
     versions = " · ".join(f"{k}: {v}" for k, v in result.data_versions.items())
     warnings = "".join(f"<div class='warn'>{html.escape(w)}</div>" for w in result.warnings)
     return (
@@ -280,7 +291,35 @@ def map_html(result: Assessment, lat: float, lon: float, site_name: str) -> str:
     )
 
 
-def write_outputs(result: Assessment, lat: float, lon: float, site_name: str, out_dir: Path) -> dict[str, Path]:
+def read_boundary(path: Path) -> Geometry:
+    """A boundary from GeoJSON (geometry, feature or collection): the union of its polygons."""
+    gj = json.loads(path.read_text(encoding="utf-8"))
+    feats = gj.get("features") or [gj]
+    geoms = [shape(f.get("geometry", f)) for f in feats]
+    return union_all([g for g in geoms if g.geom_type in ("Polygon", "MultiPolygon")])
+
+
+def write_boundary_suggestion(s: Any, lat: float, lon: float, site_name: str, out_dir: Path) -> dict[str, Path]:
+    """boundary.geojson (the suggestion) and boundary_candidates.geojson (same-owner parcels to consider)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    def feat(p: Any, role: str, **extra: Any) -> dict[str, Any]:
+        props = {"role": role, "parcel_id": p.id, "address": p.address, "owner": p.owner, "use": p.use_desc}
+        return {"type": "Feature", "geometry": mapping(p.geometry), "properties": {**props, **extra}}
+
+    paths = {"boundary": out_dir / "boundary.geojson", "candidates": out_dir / "boundary_candidates.geojson"}
+    paths["boundary"].write_text(
+        json.dumps({"type": "FeatureCollection", "features": [feat(p, "suggested") for p in s.parcels]}),
+        encoding="utf-8",
+    )
+    cands = [feat(c.parcel, "candidate", touches=c.touches, distance_m=round(c.distance_m)) for c in s.candidates]
+    paths["candidates"].write_text(json.dumps({"type": "FeatureCollection", "features": cands}), encoding="utf-8")
+    return paths
+
+
+def write_outputs(
+    result: Assessment, lat: float, lon: float, site_name: str, out_dir: Path, boundary: Geometry | None = None
+) -> dict[str, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = {
         "findings": out_dir / "findings.geojson",
@@ -288,10 +327,12 @@ def write_outputs(result: Assessment, lat: float, lon: float, site_name: str, ou
         "summary": out_dir / "summary.txt",
         "map": out_dir / "map.html",
     }
-    paths["findings"].write_text(json.dumps(to_geojson(result, lat, lon, site_name), indent=1), encoding="utf-8")
+    paths["findings"].write_text(
+        json.dumps(to_geojson(result, lat, lon, site_name, boundary), indent=1), encoding="utf-8"
+    )
     paths["run"].write_text(
-        json.dumps(run_record(result, lat, lon, site_name), indent=2, default=str), encoding="utf-8"
+        json.dumps(run_record(result, lat, lon, site_name, boundary), indent=2, default=str), encoding="utf-8"
     )
     paths["summary"].write_text(result.summary + "\n", encoding="utf-8")
-    paths["map"].write_text(map_html(result, lat, lon, site_name), encoding="utf-8")
+    paths["map"].write_text(map_html(result, lat, lon, site_name, boundary), encoding="utf-8")
     return paths

@@ -55,6 +55,21 @@ class RawPlace:
     operating_status: str | None = None
 
 
+LandUse = Literal["residential", "commercial", "industrial", "exempt", "mixed", "other"]
+
+
+@dataclass(frozen=True)
+class RawParcel:
+    """A tax parcel. owner is kept only for non-residential parcels (it names people otherwise)."""
+
+    id: str
+    geometry: Geometry  # Polygon or MultiPolygon, lon/lat
+    land_use: LandUse | None = None
+    use_desc: str | None = None
+    owner: str | None = None
+    address: str | None = None
+
+
 @dataclass(frozen=True)
 class RawRoad:
     id: str
@@ -91,6 +106,9 @@ class SiteInputs:
     wind: WindSeries | None
     data_versions: dict[str, str] = field(default_factory=dict)
     excluded_areas: list[Geometry] = field(default_factory=list)  # lon/lat; marked "part of the site"
+    parcels: list[RawParcel] = field(default_factory=list)
+    # The confirmed site boundary (lon/lat). None = measure from the pin (demo and quick looks only).
+    boundary: Geometry | None = None
 
 
 # ---- local working shapes ----------------------------------------------------------------
