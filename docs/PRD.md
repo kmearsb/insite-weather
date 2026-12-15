@@ -1,6 +1,6 @@
 # InSite Weather: Product Requirements
 
-**Status:** Draft v0.4 · **Updated:** 2026-12-10 · **Technical design:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) · **Roadmap:** [ROADMAP.md](./ROADMAP.md)
+**Status:** Draft v0.5 · **Updated:** 2026-12-14 · **Technical design:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) · **Roadmap:** [ROADMAP.md](./ROADMAP.md)
 
 † = assumption not in the original brief; needs confirmation.
 
@@ -51,11 +51,11 @@ Design principles:
 4. Two-way SMS: replies stop alerts for the event and create compliance records.
 5. STOP/HELP handling and SMS consent capture.
 
-**Should have:** downloadable records (PDF/CSV) via log-in; adjustable sensitivity (high only vs. moderate + high); email copies of alerts; site operating days†; weather map; **site assessment v1** (§6.7): automatic map of neighbors and sensitive receptors, wind directions that carry dust toward them, and dust thresholds that tighten for those winds†.
+**Should have:** downloadable records (PDF/CSV) via log-in; adjustable sensitivity (high only vs. moderate + high); email copies of alerts; site operating days†; weather map; permit profile with inspection and sampling reminders (§6.2); **site assessment v1** (§6.7): automatic map of neighbors and sensitive receptors, wind directions that carry dust toward them, and dust thresholds that tighten for those winds†.
 
-**Later:** payments and subscriptions; **on-site weather station calibration** (learn how site conditions differ from the area forecast because of terrain, waterbodies and so on, then adjust alerts per site); **site assessment v2** (§6.7): site boundary from parcel records, AI sketch of haul roads and stockpiles from aerial imagery, replay of past problem dates, change checks; **community reports** (§6.8) and a read-only regulator view; multiple sites and recipients; more concerns.
+**Later:** payments and subscriptions; **on-site weather station calibration** (learn how site conditions differ from the area forecast because of terrain, waterbodies and so on, then adjust alerts per site); **site assessment v2** (§6.7): site boundary from parcel records, AI sketch of haul roads and stockpiles from aerial imagery, replay of past problem dates, change checks; **community reports** (§6.8) and a read-only regulator view; multiple sites and recipients; severe stormwater tier and other weather-driven events (§6.2).
 
-**Out of scope:** permit interpretation, sampling or inspection tracking, non-US sites, native apps.
+**Out of scope:** permit interpretation; recording inspection or sampling results; non-US sites; native apps.
 
 ## 6. Requirements
 
@@ -69,17 +69,33 @@ Design principles:
 
 The whole flow should take under 3 minutes on a phone.†
 
-### 6.2 Concerns and draft triggers†
+### 6.2 Concerns and triggers†
 
-Thresholds are starting points for subject-matter review, not final values.
+Defaults come from air-district dust rules, the EPA and California stormwater permits, and NWS practice ([threshold research](./research/ALERT_THRESHOLDS.md)). A site's own permit and air-district rules win over them. They still need review by an environmental consultant and a backtest (§10).
 
 | Concern | Action / reply | Moderate | High |
 |---|---|---|---|
-| **Dust** | Water roads and stockpiles / `WATERED` | Wind ≥ 15 mph or gusts ≥ 25 mph, RH ≤ 45%, < 0.10 in rain in prior 48 h | Wind ≥ 20 mph or gusts ≥ 30 mph, RH ≤ 35%, < 0.10 in rain in prior 48 h |
-| **Stormwater** | Sweep, clean up, check BMPs / `SWEPT` | ≥ 0.10 in in 24 h, PoP ≥ 50% | ≥ 0.50 in in 24 h or ≥ 0.25 in in 6 h, PoP ≥ 60% |
-| **Track-out** (open question) | Sweep exits / `SWEPT` | ≥ 0.10 in during operating hours | — |
+| **Dust** | Water haul roads and stockpiles; at high, also secure tarps and loose material / `WATERED` | Sustained wind ≥ 15 mph or gusts ≥ 20 mph | Sustained wind ≥ 20 mph or gusts ≥ 25 mph |
+| **Stormwater** | Sweep site exits, check the tracking pad and BMPs / `SWEPT` | ≥ 0.10 in forecast in 24 h, PoP ≥ 50% | ≥ 0.50 in forecast over 24 h, counted from the first 6-hour NWS period with PoP ≥ 50% (California's "qualifying precipitation event") |
 
 Sensitivity setting: **Standard** alerts on high only; **Cautious** alerts on moderate and high (default†).
+
+**Dust needs dry ground.** Dust alerts are allowed only once the ground has dried after rain:
+- A **dry-ground clock** tracks surface moisture at each site. Rain adds to it, up to 0.25 in. Each hour it dries by an amount set by temperature, humidity, wind and sunshine. Nothing dries at or below 32°F.
+- **Holds:** no dust alert within 24 h of ≥ 0.10 in of rain in any 24 h, or within 6 h of lighter measurable rain. The clock can make the wait longer, never shorter.
+- In dry weather alerts can return 24 h after a soaking rain; in cool, cloudy weather it can take 4–5½ days, or until a thaw.
+- Relative humidity is logged but is not a trigger.
+- If the alert window is at or below 32°F, the text says "use your cold-weather dust control" instead of "water".
+
+**Track-out** is covered by stormwater alerts. Mud tracks off a site in wet weather; dry-weather track-out is dust, which the dust alert covers.
+
+**Add-ons**
+- **First storm:** when a moderate or high stormwater event follows ≥ 30 days without measurable rain, the alert adds "First storm in a while: expect dirtier runoff; check BMPs first."†
+- **Permit profile** (should have): EPA CGP, California CGP, California IGP, federal or state MSGP, or none. It adds the matching reminder, e.g. "Pre-storm inspection due by Thu 3 pm" or "0.31 in fell at KSMX; post-storm inspection due within 24 h." Reminders based on station data never claim to satisfy the permit.
+- **NWS cross-check:** an active Blowing Dust Advisory, Wind Advisory or High Wind Warning for the site raises an existing dust event to high.†
+- **Severe stormwater** (next): forecast 24-hour rain at or above the site's 2-year, 24-hour storm (NOAA precipitation frequency data). The alert warns that sediment basins may overflow and, at sites that store fuel or oil, asks for a containment check.
+
+Other weather-driven events are on the [roadmap](./ROADMAP.md): fire risk to combustible stockpiles, snowmelt, odor, ozone action days and tropical storms.
 
 ### 6.3 Alert cadence
 
@@ -95,7 +111,7 @@ Sensitivity setting: **Standard** alerts on high only; **Cautious** alerts on mo
 ### 6.4 Replies
 
 - The first word is the keyword; anything after it is saved as a note.
-- `WATERED` → dust; `SWEPT` → stormwater/track-out; `DONE` → the only open event.
+- `WATERED` → dust; `SWEPT` → stormwater; `DONE` → the only open event.
 - A valid reply logs the action, stops alerts for that event and sends a confirmation with a record ID.
 - If the reply is ambiguous or doesn't match an open event, answer with the open events and valid keywords.
 - `STOP` / `START` / `HELP` follow carrier rules. `RECORDS` texts back a secure link.†
@@ -112,7 +128,7 @@ Sensitivity setting: **Standard** alerts on high only; **Cautious** alerts on mo
 
 ### 6.6 Weather data
 
-Pull for each site, at least hourly, covering at least 5 days ahead: wind speed, gust and direction; precipitation amount and probability; max/min temperature; relative humidity. Pull the same parameters as current observations and as **observed daily summaries** from the nearest NWS station. The data drives alerts, post-event verification and the map. The forecast and observed values behind each alert are copied into its compliance record, so raw data can be deleted on schedule (§6.5). For the site assessment (§6.7), also pull the site's hourly wind history from NOAA's URMA analysis, to build its wind rose and to replay past problem dates. Community reports (§6.8) also need the current wind from NOAA's real-time analysis (RTMA) and the nearest station.
+Pull for each site, at least hourly, covering at least 5 days ahead: wind speed, gust and direction; precipitation amount and probability; temperature and max/min temperature; dewpoint and relative humidity; sky cover; and active NWS advisories. Pull the same parameters as current observations and as **observed daily summaries** from the nearest NWS station. Hourly observed temperature, dewpoint, wind and rain also feed the dry-ground clock (§6.2). Once per site, fetch its 2-year and 25-year, 24-hour rainfall depths from NOAA's precipitation frequency data for the severe tier. The data drives alerts, post-event verification and the map. The forecast and observed values behind each alert are copied into its compliance record, so raw data can be deleted on schedule (§6.5). For the site assessment (§6.7), also pull the site's hourly wind history from NOAA's URMA analysis, to build its wind rose and to replay past problem dates. Community reports (§6.8) also need the current wind from NOAA's real-time analysis (RTMA) and the nearest station.
 
 ### 6.7 Site assessment and site-specific thresholds
 
@@ -137,7 +153,7 @@ In v1, before the site boundary and on-site sources are mapped, distances and di
 3. Each correction is saved and used to improve detection.
 
 **How it changes alerts**
-- Dust thresholds tighten by one tier when the forecast wind blows toward a receptor cluster: a moderate forecast is treated as high.† The exact adjustment is an open question.
+- Dust thresholds tighten by one tier when the forecast wind blows toward a receptor cluster: a moderate forecast is treated as high.† The dry-ground rule still applies. The exact adjustment is an open question.
 - In v1, thresholds are never loosened when wind blows away from receptors.
 - Wind direction only counts when the forecast wind is at least 8 mph†, because direction is unreliable in light winds.
 - Alerts name the receptor and, once on-site sources are mapped, where to act: "Dry, gusty south winds Thu 10am–6pm blow toward the Maple Ridge homes, 0.4 mi N. Water the north haul road by 9am. Reply WATERED."
@@ -178,7 +194,7 @@ Neighbors can tell InSite when they see dust or mud coming from a site. The syst
 | Check | Dust | Mud, debris or runoff |
 |---|---|---|
 | Path | Wind blew from the site toward the reporter at some point in the previous 60 minutes: direction within ±30° and speed at least 8 mph† | Reporter is downhill or downstream of the site, or on a road leading from the site exit |
-| Conditions | Wind strong enough to lift dust; no meaningful rain in the prior 24 h† | Rain at the site in the prior 24 h, or within operating hours (track-out) |
+| Conditions | Wind strong enough to lift dust; dry ground by the dry-ground clock and holds (§6.2)† | Rain at the site in the prior 24 h, or within operating hours (track-out) |
 | Site activity | Operating hours, any open dust alert, and whether `WATERED` was logged | Any open stormwater alert, and whether `SWEPT` was logged |
 | Other sources | Other mines, construction sites, unpaved roads or fields upwind of the reporter (§6.7 data) | Other sites that drain or exit toward the reporter |
 | Corroboration | Other reports nearby within 60 minutes; AI check of the photo; downwind air sensors; site camera (later) | Other reports; AI check of the photo |
@@ -238,8 +254,8 @@ Internal alpha (founder's test sites) → closed pilot with 3–10 facilities fr
 
 **Open product questions**
 1. Final name and domain (`insiteweather.com`)?
-2. Final trigger thresholds per concern and tier?
-3. Is track-out its own concern in the MVP?
+2. Which §6.2 defaults should change after consultant review and a backtest against 2–3 years of Santa Maria (KSMX) data (target: ≤ 4 alerts a month per site)? The dry-ground clock's holds, 0.25 in cap and drying rate need the same check.
+3. Should severe stormwater be a third tier or a line added to a high alert?
 4. Log in with username, email, or both?
 5. Should a `NOTNEEDED` reply count as a compliance entry?
 6. One site per account for the MVP?

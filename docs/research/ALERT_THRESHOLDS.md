@@ -1,6 +1,6 @@
 # Alert thresholds: research and recommendations
 
-**Status:** Research note, Nov 19 2026, updated Nov 20. Proposes changes to PRD §6.2 and the TDD §6 rules. Nothing is changed in those documents yet.
+**Status:** Research note, Nov 19 2026, updated Nov 20. Applied Dec 14 to [PRD](../PRD.md) v0.5 §6.2 and the [technical design](../TECHNICAL_DESIGN.md) v0.3 §6–7. Still open: the severe tier's form (§6 item 3) and the backtest and consultant review.
 **Scope:** (1) Weather triggers for dust and stormwater. (2) Other pollution events that weather can cause.
 
 **Decided Nov 20:**
