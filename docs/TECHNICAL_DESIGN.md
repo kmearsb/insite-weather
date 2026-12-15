@@ -322,6 +322,8 @@ A test renders every template with worst-case values and asserts GSM-7 encoding 
 
 ## 8. Site assessment
 
+The detailed design, with every parameter and algorithm, is in [SITE_CHECK_DESIGN.md](./SITE_CHECK_DESIGN.md). This section is the summary.
+
 ### 8.1 When it runs
 
 - After the pin is confirmed in onboarding, and whenever it moves: the API calls `site_assessment.spawn(site_id, reason)`.
@@ -339,7 +341,7 @@ def site_assessment(site_id: str, reason: str): ...
 ### 8.2 Steps (v1)
 
 1. **Buildings within 2 km of the pin:** FEMA footprints with occupancy type, plus Overture footprints that don't overlap a FEMA one. Residential and other occupied classes are kept. Buildings within 150 m of the pin are listed as "possibly part of the site" and left out of clusters until the user decides.
-2. **Clusters:** DBSCAN on footprint centroids in the local UTM zone (eps 150 m, at least 3 buildings); leftover homes become small clusters. Each cluster gets a hull, a building count, its distance and 16-point direction from the pin, and a name. The name is the Overture neighborhood or locality that contains it, else the most common nearby road name ("Elm St homes").
+2. **Clusters:** DBSCAN on footprint centroids (75 m chaining distance, at least 3 buildings), with scattered homes grouped by direction and distance, and clusters wider than 45° seen from the pin split by compass sector. Each cluster gets a hull, a building count, its distance and 16-point direction from the pin, and a name. The name is the Overture neighborhood or locality that contains it, else the most common nearby road name ("Elm St homes").
 3. **Sensitive receptors:** Overture places within 2 km whose taxonomy is a school, hospital, child care, nursing or assisted living, or park or playground. Places below a confidence floor (0.5 to start; Overture's score is a relative filter) are dropped. Each receptor becomes its own cluster.
 4. **Exposure sectors:** for each cluster, the bearings from the pin to its buildings, widened by ±15°, give the range of wind directions that carry dust toward it. Wind direction is where wind comes from, so the sector is bearing + 180°. Ranges that cross north are handled.
 5. **Wind history:** 3 years of hourly URMA 10 m wind at the site's grid point give a 16-sector wind rose and, for each cluster, the share of hours with wind ≥ 8 mph inside its sector ("S winds 9% of the time").

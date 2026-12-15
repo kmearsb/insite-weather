@@ -1,0 +1,288 @@
+# Site check (neighborhood mapping): Technical Design
+
+**Status:** Draft v0.1 · **Updated:** 2026-12-14 · **Implements:** [PRD](./PRD.md) §6.7, v1 layers · **Parent:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) §8
+
+The site check maps what is around a site and turns it into rules the hourly check can use. From the confirmed site pin it finds the homes and occupied buildings within 2 km, groups them into named clusters, finds schools, hospitals, child care, care homes and parks, works out which wind directions carry dust toward each, and measures how often that wind blows. This document is the detailed design for that feature; where it is more specific than the parent design, it wins.
+
+## 1. Scope
+
+**v1 (this design):** neighbor clusters, sensitive receptors, exposure sectors, wind history and wind rose, buildings that may be part of the site, exit roads (for the later mud check), user corrections, and the receptor boost used by the dust rule.
+
+**Not in v1:** site boundary from parcels, the AI sketch of on-site sources, the stormwater path, past-problems replay and satellite change checks (parent §8.6). Until the boundary exists, every distance and direction is measured from the confirmed pin.
+
+**Done means:**
+- A run for one site finishes in under 3 minutes and never blocks onboarding or alerts.
+- Every number in a finding can be reproduced from the run's recorded inputs (data versions and parameters).
+- The site's alerts only ever get stricter because of the site check, never looser.
+
+## 2. How it fits
+
+```mermaid
+flowchart LR
+    PIN[Site pin confirmed<br/>or moved] --> RUN[site_assessment<br/>Modal function]
+    FEMA[(FEMA buildings<br/>GeoParquet)] --> RUN
+    OVT[(Overture buildings, places,<br/>roads, divisions)] --> RUN
+    WIND[(URMA hourly wind,<br/>3 years)] --> RUN
+    RUN --> DB[(assessment_runs,<br/>receptor_clusters)]
+    COR[User corrections] --> DB
+    DB --> VIEW[exposure_sectors view]
+    VIEW --> HOURLY[Hourly check:<br/>receptor boost]
+    DB --> SITE[Site page]
+```
+
+The run writes findings; corrections are stored beside them; the `exposure_sectors` view joins the two, and the hourly check reads that view. Alerts copy the cluster they used into their compliance entry.
+
+## 3. Data sources
+
+| Source | Fields used | Access | License |
+|---|---|---|---|
+| [FEMA USA Structures](https://gis-fema.hub.arcgis.com/pages/usa-structures) | Footprint, `BUILD_ID`, `OCC_CLS` (Residential, Commercial, Industrial, Agriculture, Government, Education, Assembly, Religion, Unclassified) | State download converted once to GeoParquet on the `geo` Volume (`geo-build`); FEMA's feature service is a development fallback | US government work |
+| Overture buildings | Footprint, `subtype`, `class`, `names.primary` | DuckDB over `s3://overturemaps-us-west-2/release/<release>/theme=buildings/type=building/*`, bbox filter | ODbL (includes OSM) |
+| Overture places | Point, `names.primary`, `taxonomy.primary`, `taxonomy.hierarchy`, `taxonomy.alternates`, `basic_category`, `confidence`, `operating_status` | Same, `theme=places/type=place` | CDLA Permissive 2.0 / Apache 2.0 |
+| Overture divisions | `division_area` polygons with subtype `macrohood`, `neighborhood`, `microhood`; `names.primary` | Same, `theme=divisions/type=division_area` | ODbL (includes OSM) |
+| Overture transportation | Road `segment` lines, `class`, `names.primary` | Same, `theme=transportation/type=segment` | ODbL (includes OSM) |
+| NOAA URMA (hourly 2.5 km analysis) | 10 m wind u/v (or speed and direction) at the site's grid point | dynamical.org Icechunk Zarr (`s3://dynamical-noaa-urma`); NOAA `noaa-urma-pds` GRIB2 as fallback | CC BY 4.0 (dynamical.org copy) |
+| Nearest ASOS station (development fallback only) | Hourly wind speed and direction | Iowa Environmental Mesonet ASOS archive | Public |
+
+Notes:
+- Overture place categories changed in the September 2026 release (`categories` was replaced by `taxonomy`). Category matching (§4.6) uses keyword rules over every taxonomy label, so it survives small renames; the exact labels still need confirming in Overture's Taxonomy Explorer.
+- Most Overture footprints from machine-learning sources carry no `subtype`. §4.2 says how they are treated.
+- A station-based wind rose is clearly labelled as such in the run record; production uses URMA.
+- The development workspace used to write this code cannot reach these hosts. Real-data runs need a networked machine or Modal (§9).
+
+## 4. Pipeline
+
+All steps after loading are pure functions in `insite/core/sitecheck/`. Every tunable number lives in one versioned parameter set (`sitecheck` v1) that each run records.
+
+| Parameter | v1 value | Used in |
+|---|---|---|
+| `radius_m` | 2000 | §4.2 search radius |
+| `on_site_radius_m` | 150 | §4.3 |
+| `cluster_eps_m` | 75 | §4.4 neighbor distance between building centroids |
+| `cluster_min_buildings` | 3 | §4.4 |
+| `max_arc_deg` | 45 | §4.4 split clusters wider than this, seen from the pin |
+| `max_depth_m` | 1000 | §4.4 split clusters deeper than this |
+| `home_share` | 0.6 | §4.5 a cluster is "homes" at or above this share |
+| `unknown_home_area_m2` | 50–500 | §4.2 untyped footprints in this range count as homes |
+| `place_min_confidence` | 0.5 | §4.6 |
+| `place_dedupe_m` | 100 | §4.6 |
+| `sector_widen_deg` | 15 | §4.7 added to each side of a cluster's arc |
+| `name_road_search_m` | 100 | §4.9 |
+| `exit_road_m` | 300 | §4.10 |
+| `boost_min_speed_ms` | 3.58 (8 mph) | §4.8, §6 |
+| `dust_speed_ms` | 6.71 (15 mph) | §4.8 |
+| `wind_years` | 3 | §4.8 |
+
+### 4.1 Coordinates
+
+Everything is projected to an **azimuthal equidistant projection centred on the pin**. In it, a point's distance from the origin is its true distance from the site and its angle is its true bearing, so distances, bearings and arcs need no further correction. Results are stored back in WGS 84.
+
+### 4.2 Buildings
+
+1. Load FEMA and Overture footprints that intersect the 2 km circle.
+2. Give each a **use**:
+
+| Use | FEMA `OCC_CLS` | Overture `subtype` |
+|---|---|---|
+| `home` | Residential | residential |
+| `workplace` | Commercial, Government, Assembly, Religion | commercial, civic, religious, service, entertainment |
+| `school` | Education | education |
+| `medical` | — | medical |
+| `ignore` | Industrial, Agriculture | industrial, agricultural, outbuilding, transportation, military |
+| `unknown` | Unclassified | none |
+
+3. **Merge:** keep every FEMA footprint; add an Overture footprint only if it touches no FEMA footprint. FEMA wins because it carries occupancy for every US building over 450 sq ft.
+4. **Untyped footprints:** an `unknown` building with a footprint of 50–500 m² is treated as a home; others are dropped. Counting a shed as a home can only tighten an alert, which is the safe direction.
+
+### 4.3 Possibly part of the site
+
+Buildings whose centroid is within 150 m of the pin are listed as `possibly_on_site` and left out of clusters. The user confirms or rejects them on the Site page (§5).
+
+### 4.4 Clusters
+
+Occupied buildings (`home`, `workplace`, `school`, `medical`) are clustered on their centroids:
+1. **Density clustering** (DBSCAN): buildings within 75 m of each other chain together; a cluster needs at least 3 buildings. Implemented with a grid index, so 20,000 buildings take well under a second.
+2. **Scattered buildings** that join no cluster are grouped by 16-point compass sector and distance band (0–500 m, 500–1000 m, 1000–2000 m), so rural homes still form findings ("3 homes 0.3 mi W").
+3. **Split wide clusters:** seen from the pin, a cluster spanning more than 45° is split along the 16-point sector lines (22.5° each); one deeper than 1000 m is split at the distance bands. A piece with fewer than 3 buildings joins the largest neighbouring piece of the same cluster. This keeps each finding narrow enough to have a meaningful wind direction.
+
+### 4.5 Cluster facts
+
+For each cluster:
+- **Kind:** `homes` if at least 60% of its buildings are homes, otherwise `workplaces`.
+- **Distance:** to its nearest building edge, since that is where dust arrives first.
+- **Direction:** bearing to its centroid, reported as a 16-point compass word.
+- **Outline:** convex hull of its footprints, for the map.
+- **Counts:** buildings and homes.
+
+### 4.6 Sensitive receptors
+
+From Overture places within 2 km, keeping `operating_status` not permanently closed and `confidence` ≥ 0.5:
+
+| Kind | A place matches when any taxonomy label or `basic_category` contains |
+|---|---|
+| `school` | `school`, `preschool`, `kindergarten` (not `driving_school`, `music_school`) |
+| `child_care` | `child_care`, `day_care` |
+| `hospital` | `hospital` |
+| `care_home` | `nursing`, `assisted_living`, `retirement`, `senior_living` |
+| `park` | `park`, `playground` (not `parking`, `amusement_park`) |
+
+- Places of the same kind within 100 m are one receptor (the highest-confidence name wins).
+- A receptor's outline is the footprint that contains its point (or the nearest within 50 m); otherwise a 50 m circle, or 100 m for parks.
+- FEMA Education buildings of 500 m² or more with no school place nearby become an unnamed school receptor.
+- Each receptor is its own finding, kept out of the neighbor clusters, so "Ridgeview Elementary" is never folded into "Elm St homes".
+
+### 4.7 Exposure sectors
+
+For each finding, the bearings from the pin to every vertex of its footprints are collected. The **smallest arc that covers them all** is found (sort the bearings and drop the largest gap). It is widened by 15° on each side, then turned around by 180°, because wind direction is named for where the wind comes from. The result is stored as `sector_min_deg` and `sector_max_deg`, read clockwise, and may cross north (e.g. 350° → 20°).
+
+### 4.8 Wind history
+
+1. Read 3 complete years of hourly URMA 10 m wind at the site's grid point; derive speed (m/s) and the direction the wind comes from.
+2. **Wind rose:** hours counted in 16 sectors × 4 speed bands (< 8, 8–15, 15–20, ≥ 20 mph).
+3. **Per finding:** `exposure_share` = share of all hours with wind ≥ 8 mph from inside its sector ("S winds 9% of the time"); `dust_share` = the same at ≥ 15 mph.
+4. If the wind read fails, the run still finishes with sectors but no shares, and is marked `partial`. Sectors alone are enough for the rules.
+
+### 4.9 Names
+
+Tried in order, first match wins:
+1. A neighborhood, microhood or macrohood polygon that contains at least 60% of the cluster's buildings: "Maple Ridge homes".
+2. The road name nearest to the most of its buildings, within 100 m, from road classes people live on (residential, living street, unclassified, tertiary, secondary, primary): "Elm St homes". Suffixes are shortened (Street → St, Road → Rd, Avenue → Ave, Drive → Dr, Lane → Ln, Court → Ct, Boulevard → Blvd, Place → Pl, Circle → Cir, Highway → Hwy).
+3. A fallback from the facts: "Homes 0.6 mi NE".
+
+Workplace clusters end in "businesses" instead of "homes". Receptors use the place name, or "School 1.0 mi E" without one. Two findings with the same name get their compass word added ("Elm St homes, north").
+
+### 4.10 Exit roads
+
+Road segments for vehicles with any point within 300 m of the pin are stored with their names. The community report check uses them later to decide whether a mud report sits on a road leading from the site.
+
+### 4.11 Summary sentence
+
+Built from a template, so every number comes from code: "We found 61 homes in 4 groups within 1.2 mi. The closest are the Ridge Rd homes, 0.3 mi W. Sensitive places nearby: Ridgeview Elementary, 1.0 mi E." An LLM may rephrase it later; numbers are re-inserted after it returns.
+
+### 4.12 Run record
+
+Each run stores its status (`running`, `done`, `partial`, `failed`), parameter version, data versions (Overture release, FEMA file date, wind source and period), timings and counts, so a finding can always be traced to what produced it.
+
+## 5. Corrections
+
+The user can **confirm**, **rename**, **remove** or **add** a finding, or mark a building as **part of the site**. Corrections are append-only rows; the current view is the latest run with corrections applied in order.
+
+- A finding with no correction is `unconfirmed` and still used.
+- A re-run carries a correction over when its target overlaps a new finding by at least 50% of the smaller outline, or, for receptors, lies within 50 m.
+- A removed finding never feeds the rules. A building marked as part of the site is excluded from every later run.
+- An added finding is drawn by the user (a point or outline plus a kind); its sector is computed the same way as any other.
+
+## 6. Use in alerts
+
+The `exposure_sectors` view lists, for each active site, the current findings that are not removed, with their sector, name, distance, direction and status. The hourly check passes them to one pure function:
+
+```python
+def receptor_boost(tier: Tier, wind_speed_ms: float, wind_from_deg: float,
+                   sectors: list[ExposureSector], min_speed_ms: float = 3.58) -> BoostResult: ...
+```
+
+- A **moderate** dust hour becomes **high** when the wind is at least 8 mph and comes from inside any sector. The result names the finding (closest first) and whether it is confirmed.
+- It never lowers a tier and never touches stormwater.
+- Community report overrides (parent §9.4) are passed in as extra sectors and use the same function.
+
+## 7. Data model
+
+Same tables as the parent design (§10), with these columns made explicit:
+
+```sql
+create table assessment_runs (
+  id uuid primary key, site_id uuid not null references sites, reason text not null,
+  status text not null,                      -- running|done|partial|failed
+  params_version int not null, params jsonb not null, data_versions jsonb not null,
+  wind_rose jsonb, exit_roads jsonb, summary text, stats jsonb,
+  started_at timestamptz not null default now(), finished_at timestamptz
+);
+create table receptor_clusters (
+  id uuid primary key, run_id uuid not null references assessment_runs on delete cascade,
+  site_id uuid not null references sites,
+  kind text not null,   -- homes|workplaces|school|child_care|hospital|care_home|park|possibly_on_site
+  name text not null, building_count int not null default 0, home_count int not null default 0,
+  area geography(Polygon, 4326) not null, centroid geography(Point, 4326) not null,
+  distance_m real not null, bearing_deg real not null, compass text not null,
+  sector_min_deg real not null, sector_max_deg real not null,
+  exposure_share real, dust_share real, source text not null    -- fema|overture|both|places
+);
+create table assessment_corrections (        -- append-only
+  id uuid primary key, site_id uuid not null references sites, target_id uuid,
+  action text not null,                      -- confirm|rename|remove|add|on_site
+  value jsonb, user_id uuid references profiles, created_at timestamptz not null default now()
+);
+create view exposure_sectors as ...          -- current run per site, corrections applied, removed findings dropped
+```
+
+The source buildings, places and hourly wind series are never stored.
+
+## 8. Code layout
+
+```
+backend/insite/core/sitecheck/     pure, no I/O
+  params.py        the versioned parameter set
+  geo.py           site projection, bearings, compass words, arcs
+  buildings.py     use mapping, merge, untyped footprints, possibly-on-site
+  cluster.py       grid DBSCAN, scattered buildings, splitting
+  receptors.py     place matching, dedupe, outlines
+  naming.py        division, road and fallback names; suffixes; de-duplication
+  windrose.py      rose and per-sector shares
+  corrections.py   apply corrections, carry them across runs
+  boost.py         receptor_boost
+  summary.py       summary sentence
+  model.py         dataclasses shared by the above
+backend/insite/assessment/        I/O
+  overture.py      DuckDB queries against a pinned Overture release
+  fema.py          GeoParquet reader; feature-service reader for development
+  wind.py          URMA Zarr reader; ASOS station reader (development)
+  fixtures.py      synthetic neighborhood for offline runs and tests
+  pipeline.py      run_site_check(site, sources) → AssessmentResult
+  output.py        GeoJSON, run JSON and HTML map preview
+  cli.py           insite-sitecheck command
+```
+
+## 9. Running locally
+
+```
+cd backend
+uv sync
+uv run insite-sitecheck --demo --out out/demo                      # offline, synthetic neighborhood
+uv run insite-sitecheck --lat 34.9530 --lon -120.4357 --out out/smx \
+    --fema data/fema_CA.parquet --overture-release 2026-11-19.0 --wind iem:SMX
+```
+
+Each run writes `findings.geojson`, `run.json`, `summary.txt` and `map.html` (a self-contained preview that opens in a browser). Real-data runs need network access to the hosts in §3; the FEMA file comes from `uv run geo-build --state CA`.
+
+## 10. Testing
+
+| Layer | Approach |
+|---|---|
+| Geometry | Bearings and compass words at known points; arcs that cross north; widening and turning sectors around |
+| Clustering | Synthetic grids: separate neighborhoods stay apart, a ring of houses around the pin splits by sector, scattered rural homes group by sector and band |
+| Buildings and receptors | Use mapping, the FEMA-first merge, untyped footprints, place matching and its exclusions, dedupe |
+| Names | Division beats road; road suffixes; fallback; duplicate names |
+| Wind | Rose counts and shares on a hand-built series, including calm hours and directions on sector edges |
+| Corrections and boost | Carry-over by overlap; removed findings ignored; boost only moderate → high and only above 8 mph |
+| Pipeline | The synthetic neighborhood end to end, compared with expected findings |
+| Real data | Golden runs for 3 pilot sites from frozen extracts, once a networked machine has pulled them |
+
+## 11. Cost and performance
+
+A 2 km Overture query reads only the row groups that overlap the site (a few MB). The URMA read is one grid point over 3 years (about 26,000 hours). The pure steps take under a second for 20,000 buildings. Expected run time is under a minute on Modal, within the Starter plan's credit.
+
+## 12. Open questions
+
+1. Confirm the exact Overture taxonomy labels for schools, child care, care homes and parks, and the road class values.
+2. Confirm the dynamical.org URMA variable names, archive start and update lag.
+3. Is 75 m the right chaining distance for pilot neighborhoods, and is 45° the right split? Tune on the 3 pilot sites.
+4. Should workplaces (offices, shops) count toward the receptor boost, or only homes and sensitive receptors? v1 counts both.
+5. FEMA state files on the Volume, or the feature service per site (parent open question 8)?
+
+## 13. Build plan
+
+1. **Pure logic with tests**, and the offline demo on a synthetic neighborhood (this branch).
+2. **Real readers** run on a networked machine against the Santa Maria pilot site; tune parameters; freeze extracts for golden tests.
+3. **Persistence and Modal:** migration, `site_assessment` function, API routes for findings, corrections and re-runs.
+4. **Site page:** map, findings list, corrections (design boards 6.1–6.4).
+5. **Hourly check:** the receptor boost wired into dust evaluation.
