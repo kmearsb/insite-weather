@@ -110,7 +110,7 @@ def test_corrections_carry_over_and_feed_boost(result) -> None:  # type: ignore[
             value={
                 "kind": "homes",
                 "name": "New subdivision",
-                "outline": box(-800, -800, -600, -600),
+                "outline": box(-380, -380, -300, -300),
                 "home_count": 20,
             },
         ),
@@ -128,4 +128,7 @@ def test_corrections_carry_over_and_feed_boost(result) -> None:  # type: ignore[
     # Wind from the NE now blows toward the user-added subdivision to the SW.
     boost = receptor_boost("moderate", 5.0, 35.0, sectors)
     assert boost.boosted and boost.sector is not None and boost.sector.name == "New subdivision"
+    # Maple Ridge (about 0.4 mi N) is beyond 500 m, so wind toward it does not raise the tier.
+    assert names["Maple Ridge"].distance_m > 500
+    assert not receptor_boost("moderate", 5.0, 180.0, sectors).boosted
     assert names["New subdivision"].exposure_share is not None

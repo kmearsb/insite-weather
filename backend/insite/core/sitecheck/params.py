@@ -13,7 +13,7 @@ MPH = 0.44704  # metres per second in one mile per hour
 
 @dataclass(frozen=True)
 class SiteCheckParams:
-    version: int = 2
+    version: int = 3
     radius_m: float = 2000.0
     on_site_radius_m: float = 150.0
     on_site_min_area_m2: float = 50.0
@@ -39,12 +39,18 @@ class SiteCheckParams:
     name_road_search_m: float = 100.0
     exit_road_m: float = 300.0
     boost_min_speed_ms: float = round(8 * MPH, 2)  # 3.58
+    # The boost only counts findings this close to the site boundary (design §6, decided 2026-12-17):
+    # the high end of published quarry setbacks (IAQM 250/400 m, EPA Victoria 500 m).
+    boost_max_distance_m: float = 500.0
+    # Homes and sensitive places; businesses are mapped but never raise the tier.
+    boost_kinds: tuple[str, ...] = ("homes", "school", "child_care", "hospital", "care_home", "park")
     dust_speed_ms: float = round(15 * MPH, 2)  # 6.71
     wind_years: int = 3
 
     def as_dict(self) -> dict[str, object]:
         d = asdict(self)
         d["distance_bands_m"] = list(self.distance_bands_m)
+        d["boost_kinds"] = list(self.boost_kinds)
         return d
 
 

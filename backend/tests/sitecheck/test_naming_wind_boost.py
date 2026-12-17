@@ -94,9 +94,11 @@ def test_from_uv() -> None:
 
 
 SECTORS = [
-    ExposureSector("a", "Maple Ridge homes", "homes", 634, "N", Arc(156, 47)),
-    ExposureSector("b", "Ridgeview Elementary", "school", 1610, "E", Arc(254, 32), status="confirmed"),
+    ExposureSector("a", "Maple Ridge homes", "homes", 434, "N", Arc(156, 47)),
+    ExposureSector("b", "Ridgeview Elementary", "school", 480, "E", Arc(254, 32), status="confirmed"),
     ExposureSector("c", "Removed homes", "homes", 300, "S", Arc(0, 40), status="removed"),
+    ExposureSector("d", "Elm St homes", "homes", 650, "NE", Arc(210, 30)),  # beyond 500 m
+    ExposureSector("e", "Ridge Rd businesses", "workplaces", 100, "W", Arc(60, 40)),  # businesses never count
 ]
 
 
@@ -115,6 +117,19 @@ def test_boost_needs_8_mph_and_never_lowers_or_touches_high() -> None:
 
 def test_boost_ignores_removed_findings() -> None:
     assert not receptor_boost("moderate", 9.0, 20, SECTORS).boosted
+
+
+def test_boost_only_counts_homes_and_sensitive_places_within_500_m() -> None:
+    assert not receptor_boost("moderate", 9.0, 225, SECTORS).boosted  # Elm St homes, 650 m away
+    assert not receptor_boost("moderate", 9.0, 80, SECTORS).boosted  # businesses, 100 m away
+    assert receptor_boost("moderate", 9.0, 260, SECTORS).sector.name == "Ridgeview Elementary"  # type: ignore[union-attr]
+    assert receptor_boost("moderate", 9.0, 225, SECTORS, max_distance_m=700).boosted
+
+
+def test_community_report_overrides_apply_at_any_distance() -> None:
+    report = ExposureSector("r", "Dust report on Elm St", "homes", 1500, "NE", Arc(210, 30), status="confirmed")
+    r = receptor_boost("moderate", 9.0, 225, SECTORS, overrides=[report])
+    assert r.boosted and r.sector is not None and r.sector.finding_id == "r"
 
 
 def _finding(name: str, kind: str, distance_m: float, compass: str, homes: int = 0):  # type: ignore[no-untyped-def]

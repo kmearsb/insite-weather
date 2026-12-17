@@ -1,6 +1,6 @@
 # Site check (neighborhood mapping): Technical Design
 
-**Status:** Draft v0.3 (site boundary first) · **Updated:** 2026-12-17 · **Implements:** [PRD](./PRD.md) §6.7, v1 layers · **Parent:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) §8
+**Status:** Draft v0.4 (boost limit set) · **Updated:** 2026-12-17 · **Implements:** [PRD](./PRD.md) §6.7, v1 layers · **Parent:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) §8
 
 The site check maps what is around a site and turns it into rules the hourly check can use. It starts by agreeing the site's boundary with the user. From that boundary it finds the homes and occupied buildings within 2 km, groups them into named clusters, finds schools, hospitals, child care, care homes and parks, works out which wind directions carry dust toward each, and measures how often that wind blows. This document is the detailed design for that feature; where it is more specific than the parent design, it wins.
 
@@ -63,7 +63,7 @@ Notes:
 
 ## 4. Pipeline
 
-All steps after loading are pure functions in `insite/core/sitecheck/`. Every tunable number lives in one versioned parameter set (`sitecheck` v2) that each run records.
+All steps after loading are pure functions in `insite/core/sitecheck/`. Every tunable number lives in one versioned parameter set (`sitecheck` v3) that each run records.
 
 | Parameter | v1 value | Used in |
 |---|---|---|
@@ -84,6 +84,8 @@ All steps after loading are pure functions in `insite/core/sitecheck/`. Every tu
 | `name_road_search_m` | 100 | §4.9 |
 | `exit_road_m` | 300 | §4.10 |
 | `boost_min_speed_ms` | 3.58 (8 mph) | §4.8, §6 |
+| `boost_max_distance_m` | 500 | §6 only findings this close to the boundary raise the tier |
+| `boost_kinds` | homes, school, child_care, hospital, care_home, park | §6 businesses never raise the tier |
 | `dust_speed_ms` | 6.71 (15 mph) | §4.8 |
 | `wind_years` | 3 | §4.8 |
 
@@ -205,12 +207,21 @@ The `exposure_sectors` view lists, for each active site, the current findings th
 
 ```python
 def receptor_boost(tier: Tier, wind_speed_ms: float, wind_from_deg: float,
-                   sectors: list[ExposureSector], min_speed_ms: float = 3.58) -> BoostResult: ...
+                   sectors: list[ExposureSector], min_speed_ms: float = 3.58,
+                   max_distance_m: float = 500, kinds=BOOST_KINDS,
+                   overrides: list[ExposureSector] = ()) -> BoostResult: ...
 ```
 
-- A **moderate** dust hour becomes **high** when the wind is at least 8 mph and comes from inside any sector. The result names the finding (closest first) and whether it is confirmed.
+- A **moderate** dust hour becomes **high** when the wind is at least 8 mph and comes from inside the sector of a **home cluster or sensitive receptor within 500 m of the site boundary**. The result names the finding (closest first) and whether it is confirmed.
+- Businesses, and anything farther than 500 m, are mapped on the Site page (out to 2 km) but never change the tier, and alerts do not mention them.
 - It never lowers a tier and never touches stormwater.
-- Community report overrides (parent §9.4) are passed in as extra sectors and use the same function.
+- Community report overrides (parent §9.4) are passed in as `overrides` and apply at any distance.
+
+**Why 500 m (decided 2026-12-17).** It is the high end of published separation distances for quarries: dust problems are "uncommon beyond 250 m" of sand and gravel work and 400 m of hard rock (IAQM mineral dust guidance, 2016†: read through quoting reports, not the original), and EPA Victoria's separation guideline sets 500 m for quarrying. Other air-quality rules cluster nearby: 1,000 ft (305 m) for school notice in California (Health and Safety Code 42301.6) and for health-risk screening (CARB, Bay Area AQMD); a quarter mile (about 400 m) for Texas rock-crusher setbacks and California's pesticide rule near schools; 300–500 m for the near-road pollution zone (HEI 2010). Neighbors inside this distance are closer than the rules recommend, so they are the most exposed. Measured from the boundary rather than from the dust-raising work, it is on the cautious side.
+
+**What it does in Plymouth** (hours with sustained wind 15–20 mph, 2023–2026, from the two-parcel boundary): the boost applies in 58% of them (7 homes in 2 groups). Counting businesses it would be 99%; counting everything within 1 km, 99.6%.
+
+Larger reaches were considered and set aside. Ontario's D-6 guideline pairs each setback with a wider "area of influence" (1 km for heavy industry), and a 30 µm grain lifted 10 m can carry about 1 km in a 15 mph wind. Around a site ringed by homes, that would turn almost every moderate hour into high, so the farther findings stay on the Site page only.
 
 ## 7. Data model
 
@@ -310,9 +321,9 @@ A 2 km Overture query reads only the row groups that overlap the site (a few MB)
 1. Overture labels: confirmed for schools, preschools, hospitals, assisted living, hospice, dog parks and sports fields in Plymouth. Not yet seen in real data: `child_care`/`day_care`, `nursing_home`, `playground`. Known mislabels: Overture calls some clinics `hospital` ("Medical Center At The Park"); users can remove them (§5). Excluding `specialty_school` may also drop special-education programs for children (Pilgrim Area Collaborative in Plymouth is tagged that way at one address and as a school at another); the user confirms or adds them on the Site page.
 2. Confirm the dynamical.org URMA variable names, archive start and update lag.
 3. Is 75 m the right chaining distance for pilot neighborhoods, and is 45° the right split? Tune on the 3 pilot sites.
-4. Should workplaces (offices, shops) count toward the receptor boost, or only homes and sensitive receptors? v1 counts both.
+4. ~~Should workplaces count toward the receptor boost?~~ Decided 2026-12-17: no. Businesses are mapped but never raise the tier (§6).
 5. FEMA state files on the Volume, or the feature service per site (parent open question 8)?
-6. **The boost needs a distance limit.** (Numbers below were measured from the pin, before the boundary; measured from the quarry parcel's edge, findings are up to 200 m closer and sectors wider, so coverage is higher still.) In Plymouth, homes and receptors within 2 km surround the site: their sectors cover 97% of the compass, so the boost would turn 98% of windy moderate hours into high, which is the same as alerting on high every time. Limited to findings within 800 m (0.5 mi), it applies in 16% of windy hours (73% if workplaces count); within 1,200 m, 60% (95%). Proposal: keep mapping to 2 km for the Site page, but boost only for findings within a set distance, and decide question 4 at the same time.
+6. ~~**The boost needs a distance limit.**~~ Decided 2026-12-17: 500 m from the boundary (§6). Background: (Numbers below were measured from the pin, before the boundary; measured from the quarry parcel's edge, findings are up to 200 m closer and sectors wider, so coverage is higher still.) In Plymouth, homes and receptors within 2 km surround the site: their sectors cover 97% of the compass, so the boost would turn 98% of windy moderate hours into high, which is the same as alerting on high every time. Limited to findings within 800 m (0.5 mi), it applies in 16% of windy hours (73% if workplaces count); within 1,200 m, 60% (95%). Proposal: keep mapping to 2 km for the Site page, but boost only for findings within a set distance, and decide question 4 at the same time.
 7. **Parcel data outside Massachusetts.** Santa Barbara County's parcel layer (use codes, owner field, terms of use) is unverified†. Without parcels, the user draws the boundary and the industrial-land rule (§4.2) does not apply.
 8. **Should a site's boundary be confirmed by the facility owner, not only the user who set it up** (for example a consultant)? v1 records who confirmed it.
 
@@ -320,7 +331,7 @@ A 2 km Overture query reads only the row groups that overlap the site (a few MB)
 
 1. **Done (branch `site-check`):** pure logic with tests, the offline demo on a synthetic neighborhood, the Overture/FEMA/wind readers, the command line with GeoJSON and map outputs, the migrations, and saving runs and corrections (tested against local Postgres with PostGIS).
 2. **Real readers:** first run done on a test site (Plymouth MA, 2026-12-14): readers confirmed, untyped-footprint and near-pin rules fixed, receptor labels tuned, golden test frozen.
-   - **Boundary first (2026-12-16/17, done on `site-check`):** boundary suggested from MassGIS parcels and confirmed before mapping; distances and sectors from the boundary; industrial land not mapped; migration for the boundary columns; Plymouth golden test re-frozen from the confirmed boundary: the owner's two quarry parcels, 360 Cherry St under the pin and 224–228 Cherry St 31 m east (51 acres), confirmed 2026-12-17. Adding the second parcel brought the closest homes to 0.2 mi (Industrial Park Rd) and Plymouth Rock Ter to 0.3 mi. Still to do: the Santa Maria pilot site with a Santa Barbara County parcel source (question 7), and the boost distance limit (question 6).
+   - **Boundary first (2026-12-16/17, done on `site-check`):** boundary suggested from MassGIS parcels and confirmed before mapping; distances and sectors from the boundary; industrial land not mapped; migration for the boundary columns; Plymouth golden test re-frozen from the confirmed boundary: the owner's two quarry parcels, 360 Cherry St under the pin and 224–228 Cherry St 31 m east (51 acres), confirmed 2026-12-17. Adding the second parcel brought the closest homes to 0.2 mi (Industrial Park Rd) and Plymouth Rock Ter to 0.3 mi. Still to do: the Santa Maria pilot site with a Santa Barbara County parcel source (question 7). The boost limit is set: 500 m from the boundary, homes and sensitive places only (§6).
 3. **Modal and API:** the `site_assessment` function and API routes for findings, corrections and re-runs.
 4. **Site page:** boundary step first (suggested parcels, candidates to add, draw or edit, confirm), then map, findings list, corrections (design boards 6.1–6.4).
 5. **Hourly check:** the receptor boost wired into dust evaluation.
