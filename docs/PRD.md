@@ -1,6 +1,6 @@
 # InSite Weather: Product Requirements
 
-**Status:** Draft v0.5 · **Updated:** 2026-12-14 · **Technical design:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) · **Roadmap:** [ROADMAP.md](./ROADMAP.md)
+**Status:** Draft v0.6 · **Updated:** 2026-12-16 · **Technical design:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) · **Roadmap:** [ROADMAP.md](./ROADMAP.md)
 
 † = assumption not in the original brief; needs confirmation.
 
@@ -22,6 +22,8 @@ Longer term, neighbors can report dust or mud they see (§6.8). The system check
 
 **Primary user: the site operator** (e.g., quarry operations manager). Sees permit conditions as a drag on efficiency but badly wants to avoid citations. Has low web skills and texts all day. Knows the site completely.
 
+**Channel user: the environmental consultant or QSP**† who already runs many family-owned sites' permits. Comfortable with software and AI; trusted by owners who are not. InSite should let one consultant cover far more sites (§9).
+
 **Later users (§6.8):** neighbors who file community reports, usually from a phone and often only once; and regulators, who get a read-only view of reports, outcomes and responses for facilities in their area.
 
 Design principles:
@@ -29,6 +31,8 @@ Design principles:
 - **Plain language.** "Dry, gusty winds Thu 10am–6pm", not meteorology.
 - **Few alerts.** One event per weather system, no nagging.
 - **Forgiving replies.** `watered`, `Watered!` and `WATERED 2 trucks` all work.
+- **AI stays behind the counter.**† Customers see texts, a printable monthly record and a phone number. AI helps our staff and consultants do the work; customers opt into more only when they want it (§9).
+- **Suggest, then confirm.** Anything inferred (a site boundary, a report draft, a photo check) is a suggestion that records who made it (a rule, staff or AI) and waits for a person to confirm. Plain code makes every alert decision.
 
 ## 4. Goals and metrics†
 
@@ -40,6 +44,7 @@ Design principles:
 | SMS delivery success | ≥ 99% |
 | Forecast pull → alert sent | ≤ 15 min |
 | Sites retained at 90 days | ≥ 70% |
+| Shadow-mode trials that convert to paid (§9) | ≥ 40% |
 | **Guardrails:** monthly STOP rate < 5%; ≤ 3 alert texts per site per week on average | |
 
 ## 5. Scope
@@ -234,9 +239,36 @@ Wind comes from NOAA's real-time analysis (RTMA) and the nearest station. The ch
 
 One GitHub repository. A Next.js (TypeScript) website on Vercel; a Python back end on Modal that runs one hourly forecast check and the web API; Supabase for the database and logins; Twilio texting from a verified toll-free number. Details are in [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md).
 
-## 9. Rollout†
+## 9. Positioning and rollout†
 
-Internal alpha (founder's test sites) → closed pilot with 3–10 facilities from the founder's consulting network, free in exchange for feedback → public launch with per-site subscriptions → community reports and a regulator view, piloted with one municipality, aiming at local rules or permit conditions that require a weather-driven prevention and response system.
+Many sites are small, family-owned and wary of new technology, especially anything sold as AI. So InSite sells an outcome, not AI: **fewer fines, passed inspections, fewer neighbor complaints**. In sales and in the product it is "weather alerts and automatic records".
+
+**How we reach them**
+- **Through people they trust.** Their environmental consultant or QSP first; trade associations, insurers and water-truck dealers to test. Consultants can offer InSite under their own name.
+- **At moments of pain.** After a violation notice or a neighbor complaint, at permit renewal, after a failed inspection, before the first storm of the season.
+- **Effortless to use.** Text only, no app or password; a monthly PDF for the binder; a phone number for anyone who won't text; setup done for them by phone; flat, month-to-month pricing.
+- **Shadow mode.** A free 30-day trial that sends nothing, then shows the alerts the site would have received and the records it would have had on the days that mattered.
+- **Large multi-site operators second,** directly, with a portfolio view and an API.
+
+**AI levels per site** (the customer chooses; the default is 0):
+
+| Level | What the customer gets | AI's part |
+|---|---|---|
+| 0 | Alerts and records | Internal only: site check, setup, drafting for staff |
+| 1 | Reports drafted for them, signed by a person | Drafts |
+| 2 | Photo replies, automatic logging from water trucks and sprinklers, on-site sensors | Checks evidence and flags problems |
+| 3 | Their own tools and agents connect through our API | Automation the customer sets up |
+
+**Stages**
+
+| Stage | Who | What they see |
+|---|---|---|
+| 1. Pilot | Santa Maria and a few family-owned sites from the founder's consulting network, free for feedback | Texts and a monthly PDF (level 0) |
+| 2. Consultant channel | Consultants and their clients | Consultant dashboard, signed reports (level 1) |
+| 3. Opt-in automation | Willing sites and large operators | Photo replies, auto-logging, sensors (level 2) |
+| 4. Platform | National operators, municipalities, regulators | Portfolio view, API, community reports and regulator view (level 3, §6.8) |
+
+Each stage is built so the next one is a setting, not a rebuild: suggestions with confirmation, one evidence format for every channel (text, photo, call, equipment, sensor), a full record of each alert's outcome, sites owned by organizations with a consultant role, and every write through the documented API ([TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md)).
 
 ## 10. Risks and open questions
 
@@ -264,6 +296,9 @@ Internal alpha (founder's test sites) → closed pilot with 3–10 facilities fr
 9. When a municipality requires InSite, who is the customer (facility or municipality), and who owns the community report data?
 10. Should matched reports be forwarded to the agency automatically, or only shown in the regulator view?
 11. How far from a site can someone file a report (e.g., 3 km)?
+12. Will consultants recommend or resell InSite, and on what terms (referral, white label, wholesale)? Test with 5 consultant interviews before building the consultant dashboard.
+13. Does shadow mode convince skeptical owners? Test with 10 operator interviews and the first trials.
+14. Keeping each alert's outcome (what was done, how it was confirmed, what followed) is needed to tune alerts later. Confirm it fits the retention rule as part of the alert's compliance record.
 
 ## 11. Milestones†
 
