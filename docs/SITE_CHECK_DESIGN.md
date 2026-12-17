@@ -147,10 +147,11 @@ From Overture places within 2 km, keeping `operating_status` not permanently clo
 |---|---|
 | `school` | `school`, `preschool`, `kindergarten`, or ends in `_school` (not `driving_school`, `music_school`, or anything under `specialty_school`, such as beauty and trade schools) |
 | `child_care` | `child_care`, `day_care`, `youth_organization` (Boys & Girls Clubs) |
-| `hospital` | `hospital` (not `animal_hospital`) |
+| `hospital` | `hospital` (not `animal_hospital`, nor any label with `pet`, `animal` or `veterinary` as a word) |
 | `care_home` | `nursing_home`, `assisted_living`, `retirement`, `senior_living`, `memory_care`, `adult_day_care`, `hospice` |
 | `park` | `park`, `playground`, sports fields (`sport_field`, `soccer_field`, `baseball_field`…) (not `parking`, `amusement_park`, `mobile_home_park`) |
 
+- Anything under `animal_or_pet_service` is never a receptor: Overture gives a Plymouth vet clinic the alternate label `emergency_pet_hospital`.
 - Places of the same kind within 100 m are one receptor (the highest-confidence name wins).
 - A receptor's outline is the footprint that contains its point (or the nearest within 50 m); otherwise a 50 m circle, or 100 m for parks.
 - Other school buildings within 150 m of a named school (portables, a gym) join its campus outline; hospitals do the same with medical buildings.
@@ -298,7 +299,7 @@ Use a current Overture release (list `s3://overturemaps-us-west-2/release/`); 20
 | Wind | Rose counts and shares on a hand-built series, including calm hours and directions on sector edges |
 | Corrections and boost | Carry-over by overlap; removed findings ignored; boost only moderate → high and only above 8 mph |
 | Pipeline | The synthetic neighborhood end to end, compared with expected findings |
-| Real data | Golden runs from frozen extracts in `backend/tests/data/`. Done: Plymouth MA (a quarry by Route 3, measured from its confirmed parcel, about 1.8 MB with parcels). To do: the 3 pilot sites |
+| Real data | Golden runs from frozen extracts in `backend/tests/data/`. Done: Plymouth MA (a quarry by Route 3, measured from its two confirmed parcels, about 2 MB with parcels). To do: the 3 pilot sites |
 
 ## 11. Cost and performance
 
@@ -306,7 +307,7 @@ A 2 km Overture query reads only the row groups that overlap the site (a few MB)
 
 ## 12. Open questions
 
-1. Overture labels: confirmed for schools, preschools, hospitals, assisted living, hospice, dog parks and sports fields in Plymouth. Not yet seen in real data: `child_care`/`day_care`, `nursing_home`, `playground`. Known mislabels: Overture calls some clinics `hospital` ("Medical Center At The Park"); users can remove them (§5).
+1. Overture labels: confirmed for schools, preschools, hospitals, assisted living, hospice, dog parks and sports fields in Plymouth. Not yet seen in real data: `child_care`/`day_care`, `nursing_home`, `playground`. Known mislabels: Overture calls some clinics `hospital` ("Medical Center At The Park"); users can remove them (§5). Excluding `specialty_school` may also drop special-education programs for children (Pilgrim Area Collaborative in Plymouth is tagged that way at one address and as a school at another); the user confirms or adds them on the Site page.
 2. Confirm the dynamical.org URMA variable names, archive start and update lag.
 3. Is 75 m the right chaining distance for pilot neighborhoods, and is 45° the right split? Tune on the 3 pilot sites.
 4. Should workplaces (offices, shops) count toward the receptor boost, or only homes and sensitive receptors? v1 counts both.
@@ -319,7 +320,7 @@ A 2 km Overture query reads only the row groups that overlap the site (a few MB)
 
 1. **Done (branch `site-check`):** pure logic with tests, the offline demo on a synthetic neighborhood, the Overture/FEMA/wind readers, the command line with GeoJSON and map outputs, the migrations, and saving runs and corrections (tested against local Postgres with PostGIS).
 2. **Real readers:** first run done on a test site (Plymouth MA, 2026-12-14): readers confirmed, untyped-footprint and near-pin rules fixed, receptor labels tuned, golden test frozen.
-   - **Boundary first (2026-12-16/17, done on `site-check`):** boundary suggested from MassGIS parcels and confirmed before mapping; distances and sectors from the boundary; industrial land not mapped; migration for the boundary columns; Plymouth golden test re-frozen from the confirmed quarry parcel. Still to do: the Santa Maria pilot site with a Santa Barbara County parcel source (question 7), and the boost distance limit (question 6).
+   - **Boundary first (2026-12-16/17, done on `site-check`):** boundary suggested from MassGIS parcels and confirmed before mapping; distances and sectors from the boundary; industrial land not mapped; migration for the boundary columns; Plymouth golden test re-frozen from the confirmed boundary: the owner's two quarry parcels, 360 Cherry St under the pin and 224–228 Cherry St 31 m east (51 acres), confirmed 2026-12-17. Adding the second parcel brought the closest homes to 0.2 mi (Industrial Park Rd) and Plymouth Rock Ter to 0.3 mi. Still to do: the Santa Maria pilot site with a Santa Barbara County parcel source (question 7), and the boost distance limit (question 6).
 3. **Modal and API:** the `site_assessment` function and API routes for findings, corrections and re-runs.
 4. **Site page:** boundary step first (suggested parcels, candidates to add, draw or edit, confirm), then map, findings list, corrections (design boards 6.1–6.4).
 5. **Hourly check:** the receptor boost wired into dust evaluation.

@@ -98,6 +98,10 @@ PARK_LABELS = frozenset(
 # Overture files trade, beauty, language and similar schools under specialty_school; none is a
 # school in the sensitive-receptor sense, whatever its own label ends in.
 SPECIALTY_SCHOOL = "specialty_school"
+# Vets, pet hospitals and doggy day care are not receptors, whatever their labels end in.
+# Matched as whole words, so a dog park is still a park.
+ANIMAL_WORDS = frozenset({"pet", "pets", "animal", "veterinary", "veterinarian", "vet"})
+ANIMAL_PARENT = "animal_or_pet_service"
 CAMPUS_USE: dict[str, str] = {"school": "school", "hospital": "medical"}
 
 
@@ -106,6 +110,8 @@ def _kind_of_label(label: str) -> ReceptorKind | bool | None:
     s = label.strip().lower()
     if not s:
         return None
+    if ANIMAL_WORDS & set(s.split("_")):
+        return False
     if any(w in s for w in CARE_HOME_WORDS):
         return "care_home"
     if any(w in s for w in CHILD_CARE_WORDS) or s in CHILD_CARE_LABELS:
@@ -127,6 +133,8 @@ def _kind_of_label(label: str) -> ReceptorKind | bool | None:
 
 def receptor_kind(place: RawPlace) -> ReceptorKind | None:
     """The receptor kind of a place, deciding on its most specific label first."""
+    if ANIMAL_PARENT in (*place.taxonomy_hierarchy, place.basic_category):
+        return None
     labels = [place.taxonomy_primary or "", place.basic_category or "", *place.taxonomy_alternates]
     for label in labels:
         k = _kind_of_label(label)

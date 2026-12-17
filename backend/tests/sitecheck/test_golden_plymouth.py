@@ -1,11 +1,13 @@
 """Golden run on real data: 300 Cherry St, Plymouth MA, an industrial yard by Route 3.
 
-The site boundary is the parcel under the pin, F_870480_2812272 (360 Cherry St, a sand and
-gravel quarry, 38.7 acres), as confirmed in the 2026-12-16 review. Distances run from its edge.
+The site boundary is the owner's two quarry parcels, as confirmed in the 2026-12-17 review:
+F_870480_2812272 (360 Cherry St, under the pin, 38.6 acres) and F_871765_2812179
+(224-228 Cherry St, 31 m east, 12.7 acres). Distances run from the boundary's edge.
 
 Inputs are frozen in tests/data/plymouth (Overture 2026-11-18.0 rows, FEMA USA Structures
 from the feature service, MassGIS tax parcels, and 3 years of KPYM wind from the IEM archive,
-all pulled on 2026-12-17 with `insite-sitecheck --boundary-parcels F_870480_2812272 --extract`).
+all pulled on 2026-12-17 with `insite-sitecheck --boundary-parcels
+F_870480_2812272,F_871765_2812179 --extract`).
 The run needs no network.
 
 expected.json is the reviewed output. After an intended change, regenerate it with
@@ -78,16 +80,18 @@ def test_matches_reviewed_output(result) -> None:  # type: ignore[no-untyped-def
 
 
 def test_review_conclusions(result) -> None:  # type: ignore[no-untyped-def]
-    """What the 2026-12-14 and 2026-12-16 reviews settled, stated so a regression names itself."""
+    """What the 2026-12-14 to 2026-12-17 reviews settled, stated so a regression names itself."""
     by_name = {f.name: f for f in result.findings}
     assert result.status == "done"
 
     # No fake homes in the industrial park. The closest homes are real houses on single-family
-    # parcels: one on Smelt Pond Rd 0.3 mi W, then Plymouth Rock Ter about 600 m NE of the quarry's
-    # edge (790 m from the pin; the 200 m once reported was to a separate vacant parcel).
+    # parcels: two on Industrial Park Rd east of the second quarry parcel, then Plymouth Rock Ter
+    # NE (790 m from the pin; the 200 m once reported was to a separate vacant parcel).
     homes = sorted((f for f in result.findings if f.kind == "homes"), key=lambda f: f.distance_m)
-    assert homes[0].name == "Smelt Pond Rd home" and homes[0].distance_m > 500
-    assert 560 < by_name["Plymouth Rock Ter homes"].distance_m < 640
+    assert homes[0].name == "Industrial Park Rd homes" and homes[0].home_count == 2
+    assert 330 < homes[0].distance_m < 410
+    assert 400 < by_name["Plymouth Rock Ter homes"].distance_m < 470
+    assert 500 < by_name["Smelt Pond Rd home"].distance_m < 600
 
     # The yard's own buildings are the site: nothing is left "possibly part of the site".
     assert result.stats["buildings_on_site"] >= 5
@@ -99,6 +103,7 @@ def test_review_conclusions(result) -> None:  # type: ignore[no-untyped-def]
     assert ("child_care", "Boys & Girls Club Of Plymouth") in receptors
     assert any(k == "park" and n.startswith("West Soccer Fields") for k, n in receptors)
     assert not any("Spa Tech" in n for _, n in receptors)  # a beauty school, not a school
+    assert not any(k == "hospital" and n == "Plymouth, MA" for k, n in receptors)  # a vet clinic
 
     # Wind shares: SW–S winds dominate at KPYM, so homes to the NE (downwind) get more than those to the W.
     assert by_name["Cherry St homes"].exposure_share > 5 * by_name["Smelt Pond Rd homes"].exposure_share

@@ -127,6 +127,8 @@ def place(primary: str, alternates: tuple[str, ...] = (), basic: str | None = No
         ("hospital", "hospital"),
         ("childrens_hospital", "hospital"),
         ("animal_hospital", None),
+        ("emergency_pet_hospital", None),
+        ("pet_day_care", None),
         ("nursing_home", "care_home"),
         ("assisted_living_facility", "care_home"),
         ("park", "park"),
@@ -143,6 +145,20 @@ def place(primary: str, alternates: tuple[str, ...] = (), basic: str | None = No
 )
 def test_receptor_kind(primary: str, kind: str | None) -> None:
     assert receptor_kind(place(primary)) == kind
+
+
+def test_vets_are_not_hospitals() -> None:
+    # Plymouth: a vet clinic whose alternates are emergency_pet_hospital and animal_hospital.
+    vet = RawPlace(
+        "p",
+        "Plymouth, MA",
+        Point(0, 0),
+        taxonomy_primary="veterinarian",
+        taxonomy_hierarchy=("lifestyle_services", "animal_or_pet_service", "veterinary_care", "veterinarian"),
+        taxonomy_alternates=("emergency_pet_hospital", "animal_hospital"),
+        basic_category="animal_or_pet_service",
+    )
+    assert receptor_kind(vet) is None
 
 
 def test_receptor_kind_specific_label_wins() -> None:

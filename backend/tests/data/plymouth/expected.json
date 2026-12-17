@@ -1,16 +1,29 @@
 {
- "summary": "We found 1601 homes in 41 groups within 1.2 mi of the site. The closest is the Smelt Pond Rd home, 0.3 mi W. Sensitive places nearby: Starboard Academy, 0.5 mi S, Medical Center At The Park, 0.5 mi S, and School 0.6 mi E and 17 more.",
+ "summary": "We found 1990 homes in 39 groups within 1.2 mi of the site. The closest are the Industrial Park Rd homes, 0.2 mi E. Sensitive places nearby: School 0.4 mi E, Starboard Academy, 0.5 mi S, and Medical Center At The Park, 0.5 mi S and 18 more.",
  "stats": {
-  "buildings_used": 1755,
-  "buildings_inferred_homes": 159,
+  "buildings_used": 2176,
+  "buildings_inferred_homes": 179,
   "buildings_near_pin": 0,
-  "buildings_on_site": 10,
+  "buildings_on_site": 18,
   "clusters": 65,
-  "homes": 1601,
-  "receptors": 20,
-  "exit_roads": 85
+  "homes": 1990,
+  "receptors": 21,
+  "exit_roads": 100
  },
  "findings": [
+  {
+   "kind": "school",
+   "name": "School 0.4 mi E",
+   "distance_m": 596,
+   "compass": "E",
+   "sector": [
+    252.3,
+    75.3
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.1294
+  },
   {
    "kind": "school",
    "name": "Starboard Academy",
@@ -18,11 +31,11 @@
    "compass": "S",
    "sector": [
     303.9,
-    77.1
+    95.5
    ],
    "buildings": 0,
    "homes": 0,
-   "exposure_share": 0.0838
+   "exposure_share": 0.1067
   },
   {
    "kind": "hospital",
@@ -31,22 +44,22 @@
    "compass": "S",
    "sector": [
     305.5,
-    73.8
+    91.0
    ],
    "buildings": 0,
    "homes": 0,
-   "exposure_share": 0.0696
+   "exposure_share": 0.1067
   },
   {
    "kind": "school",
-   "name": "School 0.6 mi E",
-   "distance_m": 933,
-   "compass": "E",
+   "name": "Rising Tide Charter Public School",
+   "distance_m": 811,
+   "compass": "SE",
    "sector": [
-    252.3,
-    71.6
+    259.6,
+    70.2
    ],
-   "buildings": 1,
+   "buildings": 0,
    "homes": 0,
    "exposure_share": 0.1294
   },
@@ -57,11 +70,11 @@
    "compass": "S",
    "sector": [
     326.9,
-    59.5
+    73.1
    ],
    "buildings": 3,
    "homes": 0,
-   "exposure_share": 0.0564
+   "exposure_share": 0.1025
   },
   {
    "kind": "school",
@@ -70,11 +83,11 @@
    "compass": "S",
    "sector": [
     326.9,
-    59.5
+    73.1
    ],
    "buildings": 3,
    "homes": 0,
-   "exposure_share": 0.0564
+   "exposure_share": 0.1025
   },
   {
    "kind": "care_home",
@@ -83,24 +96,24 @@
    "compass": "S",
    "sector": [
     316.7,
-    62.2
+    76.3
    ],
    "buildings": 1,
    "homes": 0,
-   "exposure_share": 0.055
+   "exposure_share": 0.0921
   },
   {
-   "kind": "school",
-   "name": "Rising Tide Charter Public School",
-   "distance_m": 1131,
-   "compass": "SE",
+   "kind": "care_home",
+   "name": "Cozy Corner Adult Daycare",
+   "distance_m": 1093,
+   "compass": "E",
    "sector": [
-    259.6,
-    66.5
+    227.8,
+    49.5
    ],
-   "buildings": 0,
+   "buildings": 1,
    "homes": 0,
-   "exposure_share": 0.1294
+   "exposure_share": 0.097
   },
   {
    "kind": "child_care",
@@ -109,24 +122,24 @@
    "compass": "S",
    "sector": [
     329.5,
-    55.9
+    68.5
    ],
    "buildings": 1,
    "homes": 0,
-   "exposure_share": 0.0564
+   "exposure_share": 0.0793
   },
   {
    "kind": "park",
-   "name": "West Soccer Fields, south, 0.8 mi",
+   "name": "West Soccer Fields, south",
    "distance_m": 1277,
    "compass": "S",
    "sector": [
     349.0,
-    52.8
+    62.3
    ],
    "buildings": 0,
    "homes": 0,
-   "exposure_share": 0.084
+   "exposure_share": 0.1006
   },
   {
    "kind": "school",
@@ -135,37 +148,24 @@
    "compass": "SW",
    "sector": [
     3.0,
-    44.9
+    53.5
    ],
    "buildings": 1,
    "homes": 0,
-   "exposure_share": 0.0692
+   "exposure_share": 0.0857
   },
   {
    "kind": "park",
-   "name": "West Soccer Fields, south, 0.8 mi",
+   "name": "West Soccer Fields, southwest",
    "distance_m": 1321,
-   "compass": "S",
+   "compass": "SW",
    "sector": [
     353.6,
-    51.2
+    60.1
    ],
    "buildings": 0,
    "homes": 0,
-   "exposure_share": 0.0771
-  },
-  {
-   "kind": "care_home",
-   "name": "Cozy Corner Adult Daycare",
-   "distance_m": 1345,
-   "compass": "E",
-   "sector": [
-    230.0,
-    47.3
-   ],
-   "buildings": 1,
-   "homes": 0,
-   "exposure_share": 0.0783
+   "exposure_share": 0.0936
   },
   {
    "kind": "park",
@@ -173,25 +173,77 @@
    "distance_m": 1577,
    "compass": "N",
    "sector": [
-    142.7,
-    56.2
+    136.5,
+    62.4
    ],
    "buildings": 0,
    "homes": 0,
-   "exposure_share": 0.0271
+   "exposure_share": 0.029
   },
   {
    "kind": "school",
    "name": "West Elementary School",
    "distance_m": 1586,
-   "compass": "S",
+   "compass": "SW",
    "sector": [
     357.9,
-    45.9
+    54.1
    ],
    "buildings": 1,
    "homes": 0,
-   "exposure_share": 0.0771
+   "exposure_share": 0.0936
+  },
+  {
+   "kind": "park",
+   "name": "Siever Field",
+   "distance_m": 1599,
+   "compass": "E",
+   "sector": [
+    235.7,
+    48.5
+   ],
+   "buildings": 0,
+   "homes": 0,
+   "exposure_share": 0.0998
+  },
+  {
+   "kind": "park",
+   "name": "Cordage park",
+   "distance_m": 1666,
+   "compass": "NE",
+   "sector": [
+    217.5,
+    49.8
+   ],
+   "buildings": 0,
+   "homes": 0,
+   "exposure_share": 0.1103
+  },
+  {
+   "kind": "child_care",
+   "name": "Young American Club Inc",
+   "distance_m": 1746,
+   "compass": "E",
+   "sector": [
+    230.3,
+    43.6
+   ],
+   "buildings": 1,
+   "homes": 0,
+   "exposure_share": 0.0783
+  },
+  {
+   "kind": "school",
+   "name": "School 1.1 mi SE",
+   "distance_m": 1748,
+   "compass": "SE",
+   "sector": [
+    296.7,
+    61.5
+   ],
+   "buildings": 2,
+   "homes": 0,
+   "exposure_share": 0.0721
   },
   {
    "kind": "park",
@@ -199,51 +251,25 @@
    "distance_m": 1826,
    "compass": "N",
    "sector": [
-    165.4,
-    48.8
+    156.6,
+    57.5
    ],
    "buildings": 0,
    "homes": 0,
-   "exposure_share": 0.0855
-  },
-  {
-   "kind": "park",
-   "name": "Cordage park",
-   "distance_m": 1853,
-   "compass": "NE",
-   "sector": [
-    222.1,
-    45.2
-   ],
-   "buildings": 0,
-   "homes": 0,
-   "exposure_share": 0.075
-  },
-  {
-   "kind": "park",
-   "name": "Siever Field",
-   "distance_m": 1895,
-   "compass": "E",
-   "sector": [
-    235.9,
-    48.4
-   ],
-   "buildings": 0,
-   "homes": 0,
-   "exposure_share": 0.0998
+   "exposure_share": 0.089
   },
   {
    "kind": "school",
-   "name": "School 1.2 mi SE",
-   "distance_m": 1899,
-   "compass": "SE",
+   "name": "Hedge Elementary School",
+   "distance_m": 1880,
+   "compass": "NE",
    "sector": [
-    296.7,
-    54.6
+    211.9,
+    46.7
    ],
    "buildings": 2,
    "homes": 0,
-   "exposure_share": 0.0721
+   "exposure_share": 0.0902
   },
   {
    "kind": "school",
@@ -252,24 +278,11 @@
    "compass": "SW",
    "sector": [
     39.3,
-    42.8
+    43.7
    ],
    "buildings": 0,
    "homes": 0,
    "exposure_share": 0.0688
-  },
-  {
-   "kind": "child_care",
-   "name": "Young American Club Inc",
-   "distance_m": 1994,
-   "compass": "E",
-   "sector": [
-    231.5,
-    42.4
-   ],
-   "buildings": 1,
-   "homes": 0,
-   "exposure_share": 0.0783
   },
   {
    "kind": "workplaces",
@@ -277,12 +290,12 @@
    "distance_m": 32,
    "compass": "NE",
    "sector": [
-    191.4,
-    176.0
+    95.6,
+    269.1
    ],
    "buildings": 5,
    "homes": 0,
-   "exposure_share": 0.317
+   "exposure_share": 0.3574
   },
   {
    "kind": "workplaces",
@@ -291,11 +304,37 @@
    "compass": "S",
    "sector": [
     314.7,
-    98.3
+    114.2
    ],
    "buildings": 4,
    "homes": 0,
-   "exposure_share": 0.1318
+   "exposure_share": 0.1451
+  },
+  {
+   "kind": "workplaces",
+   "name": "Industrial Park Rd businesses, east",
+   "distance_m": 263,
+   "compass": "E",
+   "sector": [
+    241.1,
+    111.2
+   ],
+   "buildings": 6,
+   "homes": 0,
+   "exposure_share": 0.1729
+  },
+  {
+   "kind": "workplaces",
+   "name": "Industrial Park Rd businesses, south",
+   "distance_m": 338,
+   "compass": "S",
+   "sector": [
+    269.7,
+    133.1
+   ],
+   "buildings": 6,
+   "homes": 0,
+   "exposure_share": 0.2118
   },
   {
    "kind": "workplaces",
@@ -304,11 +343,50 @@
    "compass": "SW",
    "sector": [
     352.8,
-    71.8
+    81.6
    ],
    "buildings": 4,
    "homes": 2,
-   "exposure_share": 0.1069
+   "exposure_share": 0.1166
+  },
+  {
+   "kind": "workplaces",
+   "name": "Cherry St businesses, east",
+   "distance_m": 348,
+   "compass": "E",
+   "sector": [
+    190.7,
+    95.4
+   ],
+   "buildings": 3,
+   "homes": 1,
+   "exposure_share": 0.2179
+  },
+  {
+   "kind": "homes",
+   "name": "Industrial Park Rd homes",
+   "distance_m": 369,
+   "compass": "E",
+   "sector": [
+    234.7,
+    67.8
+   ],
+   "buildings": 2,
+   "homes": 2,
+   "exposure_share": 0.1382
+  },
+  {
+   "kind": "workplaces",
+   "name": "Industrial Park Rd businesses, southeast",
+   "distance_m": 380,
+   "compass": "SE",
+   "sector": [
+    259.0,
+    119.9
+   ],
+   "buildings": 2,
+   "homes": 0,
+   "exposure_share": 0.1716
   },
   {
    "kind": "workplaces",
@@ -317,37 +395,37 @@
    "compass": "S",
    "sector": [
     330.1,
-    77.5
+    93.3
    ],
    "buildings": 4,
    "homes": 0,
-   "exposure_share": 0.0927
+   "exposure_share": 0.1225
   },
   {
    "kind": "workplaces",
    "name": "Commerce Way businesses, south, 0.3 mi",
-   "distance_m": 474,
+   "distance_m": 406,
    "compass": "S",
    "sector": [
     281.1,
-    104.6
+    130.1
    ],
    "buildings": 3,
    "homes": 0,
-   "exposure_share": 0.1222
+   "exposure_share": 0.1848
   },
   {
-   "kind": "workplaces",
-   "name": "Industrial Park Rd businesses, southeast, 0.3 mi",
-   "distance_m": 481,
-   "compass": "SE",
+   "kind": "homes",
+   "name": "Plymouth Rock Ter homes",
+   "distance_m": 437,
+   "compass": "NE",
    "sector": [
-    269.7,
-    104.0
+    195.2,
+    82.1
    ],
-   "buildings": 6,
-   "homes": 0,
-   "exposure_share": 0.1515
+   "buildings": 8,
+   "homes": 5,
+   "exposure_share": 0.1964
   },
   {
    "kind": "workplaces",
@@ -356,11 +434,24 @@
    "compass": "S",
    "sector": [
     315.8,
-    98.5
+    108.7
    ],
    "buildings": 10,
    "homes": 0,
-   "exposure_share": 0.1318
+   "exposure_share": 0.1451
+  },
+  {
+   "kind": "workplaces",
+   "name": "Aldrin Rd businesses",
+   "distance_m": 525,
+   "compass": "E",
+   "sector": [
+    235.1,
+    72.2
+   ],
+   "buildings": 3,
+   "homes": 1,
+   "exposure_share": 0.1382
   },
   {
    "kind": "workplaces",
@@ -368,12 +459,12 @@
    "distance_m": 543,
    "compass": "N",
    "sector": [
-    141.9,
-    73.8
+    128.8,
+    86.9
    ],
    "buildings": 3,
    "homes": 0,
-   "exposure_share": 0.0912
+   "exposure_share": 0.0949
   },
   {
    "kind": "homes",
@@ -390,42 +481,16 @@
   },
   {
    "kind": "workplaces",
-   "name": "Industrial Park Rd businesses, southeast, 0.4 mi",
-   "distance_m": 564,
-   "compass": "SE",
-   "sector": [
-    259.0,
-    93.1
-   ],
-   "buildings": 2,
-   "homes": 0,
-   "exposure_share": 0.1548
-  },
-  {
-   "kind": "workplaces",
-   "name": "Cherry St businesses, east",
-   "distance_m": 577,
+   "name": "West Cherry St businesses",
+   "distance_m": 602,
    "compass": "E",
    "sector": [
-    214.0,
-    72.2
+    231.9,
+    59.6
    ],
    "buildings": 3,
-   "homes": 1,
-   "exposure_share": 0.1538
-  },
-  {
-   "kind": "homes",
-   "name": "Plymouth Rock Ter homes",
-   "distance_m": 591,
-   "compass": "NE",
-   "sector": [
-    217.9,
-    59.3
-   ],
-   "buildings": 8,
-   "homes": 5,
-   "exposure_share": 0.1323
+   "homes": 0,
+   "exposure_share": 0.1189
   },
   {
    "kind": "homes",
@@ -441,19 +506,6 @@
    "exposure_share": 0.0337
   },
   {
-   "kind": "workplaces",
-   "name": "Industrial Park Rd businesses, east",
-   "distance_m": 632,
-   "compass": "E",
-   "sector": [
-    241.1,
-    94.1
-   ],
-   "buildings": 6,
-   "homes": 0,
-   "exposure_share": 0.1573
-  },
-  {
    "kind": "homes",
    "name": "Smelt Pond Rd homes",
    "distance_m": 679,
@@ -467,17 +519,17 @@
    "exposure_share": 0.0297
   },
   {
-   "kind": "homes",
-   "name": "Industrial Park Rd homes",
-   "distance_m": 728,
+   "kind": "workplaces",
+   "name": "Samoset St businesses, east",
+   "distance_m": 709,
    "compass": "E",
    "sector": [
-    235.3,
-    67.1
+    248.7,
+    74.8
    ],
-   "buildings": 2,
-   "homes": 2,
-   "exposure_share": 0.1382
+   "buildings": 6,
+   "homes": 0,
+   "exposure_share": 0.1475
   },
   {
    "kind": "workplaces",
@@ -485,25 +537,38 @@
    "distance_m": 756,
    "compass": "N",
    "sector": [
-    146.6,
-    77.9
+    136.6,
+    87.9
    ],
    "buildings": 8,
    "homes": 1,
-   "exposure_share": 0.1265
+   "exposure_share": 0.1284
   },
   {
    "kind": "homes",
    "name": "Orense St homes",
-   "distance_m": 792,
+   "distance_m": 757,
    "compass": "NE",
    "sector": [
-    207.8,
-    51.8
+    187.8,
+    71.9
    ],
    "buildings": 2,
    "homes": 2,
-   "exposure_share": 0.1338
+   "exposure_share": 0.1657
+  },
+  {
+   "kind": "homes",
+   "name": "North Triangle Dr homes, southeast, 0.5 mi",
+   "distance_m": 801,
+   "compass": "SE",
+   "sector": [
+    283.2,
+    97.5
+   ],
+   "buildings": 148,
+   "homes": 148,
+   "exposure_share": 0.1222
   },
   {
    "kind": "homes",
@@ -520,16 +585,42 @@
   },
   {
    "kind": "workplaces",
+   "name": "Marc Dr businesses",
+   "distance_m": 814,
+   "compass": "SE",
+   "sector": [
+    272.2,
+    90.9
+   ],
+   "buildings": 13,
+   "homes": 3,
+   "exposure_share": 0.1205
+  },
+  {
+   "kind": "workplaces",
    "name": "William C Gould Junior Way businesses",
    "distance_m": 820,
-   "compass": "NE",
+   "compass": "N",
    "sector": [
-    173.5,
-    57.5
+    154.9,
+    76.2
    ],
    "buildings": 4,
    "homes": 2,
-   "exposure_share": 0.1357
+   "exposure_share": 0.143
+  },
+  {
+   "kind": "homes",
+   "name": "Garibaldi St homes",
+   "distance_m": 821,
+   "compass": "NE",
+   "sector": [
+    203.2,
+    67.3
+   ],
+   "buildings": 17,
+   "homes": 17,
+   "exposure_share": 0.1759
   },
   {
    "kind": "workplaces",
@@ -538,11 +629,24 @@
    "compass": "S",
    "sector": [
     309.1,
-    81.4
+    96.1
    ],
    "buildings": 17,
    "homes": 0,
-   "exposure_share": 0.1067
+   "exposure_share": 0.1299
+  },
+  {
+   "kind": "workplaces",
+   "name": "Businesses 0.5 mi S",
+   "distance_m": 834,
+   "compass": "S",
+   "sector": [
+    280.7,
+    104.0
+   ],
+   "buildings": 2,
+   "homes": 1,
+   "exposure_share": 0.1222
   },
   {
    "kind": "homes",
@@ -551,37 +655,11 @@
    "compass": "SW",
    "sector": [
     354.9,
-    69.6
+    74.7
    ],
    "buildings": 155,
    "homes": 155,
    "exposure_share": 0.1069
-  },
-  {
-   "kind": "workplaces",
-   "name": "Aldrin Rd businesses",
-   "distance_m": 900,
-   "compass": "E",
-   "sector": [
-    235.5,
-    71.8
-   ],
-   "buildings": 3,
-   "homes": 1,
-   "exposure_share": 0.1382
-  },
-  {
-   "kind": "workplaces",
-   "name": "West Cherry St businesses",
-   "distance_m": 912,
-   "compass": "E",
-   "sector": [
-    233.4,
-    58.1
-   ],
-   "buildings": 3,
-   "homes": 0,
-   "exposure_share": 0.1189
   },
   {
    "kind": "homes",
@@ -598,19 +676,6 @@
   },
   {
    "kind": "homes",
-   "name": "North Triangle Dr homes, southeast, 0.6 mi",
-   "distance_m": 947,
-   "compass": "SE",
-   "sector": [
-    283.2,
-    85.7
-   ],
-   "buildings": 148,
-   "homes": 148,
-   "exposure_share": 0.0991
-  },
-  {
-   "kind": "homes",
    "name": "Homes 0.6 mi NW",
    "distance_m": 951,
    "compass": "NW",
@@ -624,42 +689,29 @@
   },
   {
    "kind": "homes",
-   "name": "Garibaldi St homes",
-   "distance_m": 958,
-   "compass": "NE",
-   "sector": [
-    215.7,
-    54.8
-   ],
-   "buildings": 17,
-   "homes": 17,
-   "exposure_share": 0.1323
-  },
-  {
-   "kind": "workplaces",
-   "name": "Armstrong Rd businesses, southeast",
-   "distance_m": 982,
+   "name": "Pilgrim Trl homes",
+   "distance_m": 961,
    "compass": "SE",
    "sector": [
-    272.2,
-    77.4
+    277.7,
+    84.2
    ],
-   "buildings": 4,
-   "homes": 1,
-   "exposure_share": 0.1057
+   "buildings": 149,
+   "homes": 149,
+   "exposure_share": 0.1205
   },
   {
-   "kind": "workplaces",
-   "name": "Carver Rd businesses",
-   "distance_m": 993,
-   "compass": "S",
+   "kind": "homes",
+   "name": "Liberty St homes",
+   "distance_m": 1007,
+   "compass": "E",
    "sector": [
-    280.7,
-    90.2
+    233.3,
+    68.3
    ],
-   "buildings": 3,
-   "homes": 1,
-   "exposure_share": 0.108
+   "buildings": 303,
+   "homes": 297,
+   "exposure_share": 0.1382
   },
   {
    "kind": "workplaces",
@@ -668,24 +720,37 @@
    "compass": "S",
    "sector": [
     342.6,
-    54.6
+    66.8
    ],
    "buildings": 5,
    "homes": 0,
-   "exposure_share": 0.0609
+   "exposure_share": 0.084
+  },
+  {
+   "kind": "homes",
+   "name": "Cherry St homes",
+   "distance_m": 1031,
+   "compass": "NE",
+   "sector": [
+    207.1,
+    74.9
+   ],
+   "buildings": 374,
+   "homes": 366,
+   "exposure_share": 0.1974
   },
   {
    "kind": "homes",
    "name": "Ocean Hill Dr homes",
    "distance_m": 1039,
-   "compass": "NE",
+   "compass": "N",
    "sector": [
-    171.1,
-    65.6
+    157.1,
+    79.6
    ],
    "buildings": 149,
    "homes": 148,
-   "exposure_share": 0.1357
+   "exposure_share": 0.143
   },
   {
    "kind": "homes",
@@ -693,38 +758,12 @@
    "distance_m": 1078,
    "compass": "NE",
    "sector": [
-    194.4,
-    55.5
+    177.4,
+    80.8
    ],
-   "buildings": 100,
-   "homes": 100,
-   "exposure_share": 0.1362
-  },
-  {
-   "kind": "workplaces",
-   "name": "Armstrong Rd businesses, east",
-   "distance_m": 1084,
-   "compass": "E",
-   "sector": [
-    248.7,
-    73.5
-   ],
-   "buildings": 3,
-   "homes": 0,
-   "exposure_share": 0.1475
-  },
-  {
-   "kind": "homes",
-   "name": "Pilgrim Trl homes",
-   "distance_m": 1121,
-   "compass": "SE",
-   "sector": [
-    277.7,
-    72.8
-   ],
-   "buildings": 149,
-   "homes": 149,
-   "exposure_share": 0.1127
+   "buildings": 142,
+   "homes": 141,
+   "exposure_share": 0.1719
   },
   {
    "kind": "workplaces",
@@ -732,12 +771,12 @@
    "distance_m": 1146,
    "compass": "N",
    "sector": [
-    132.9,
-    67.8
+    128.0,
+    72.8
    ],
    "buildings": 8,
    "homes": 1,
-   "exposure_share": 0.0495
+   "exposure_share": 0.0513
   },
   {
    "kind": "homes",
@@ -745,12 +784,12 @@
    "distance_m": 1154,
    "compass": "N",
    "sector": [
-    160.5,
-    58.8
+    148.9,
+    70.4
    ],
    "buildings": 77,
    "homes": 77,
-   "exposure_share": 0.0855
+   "exposure_share": 0.0912
   },
   {
    "kind": "homes",
@@ -759,11 +798,11 @@
    "compass": "S",
    "sector": [
     350.4,
-    50.0
+    60.5
    ],
    "buildings": 4,
    "homes": 4,
-   "exposure_share": 0.0771
+   "exposure_share": 0.0936
   },
   {
    "kind": "homes",
@@ -780,29 +819,29 @@
   },
   {
    "kind": "homes",
-   "name": "Cherry St homes",
-   "distance_m": 1201,
-   "compass": "E",
-   "sector": [
-    211.5,
-    84.3
-   ],
-   "buildings": 370,
-   "homes": 362,
-   "exposure_share": 0.1729
-  },
-  {
-   "kind": "homes",
    "name": "Megansett Dr homes",
    "distance_m": 1248,
    "compass": "S",
    "sector": [
     315.4,
-    71.8
+    83.5
    ],
    "buildings": 50,
    "homes": 50,
-   "exposure_share": 0.0692
+   "exposure_share": 0.0921
+  },
+  {
+   "kind": "homes",
+   "name": "North Triangle Dr homes, southeast, 0.8 mi",
+   "distance_m": 1266,
+   "compass": "SE",
+   "sector": [
+    300.4,
+    72.2
+   ],
+   "buildings": 4,
+   "homes": 4,
+   "exposure_share": 0.0696
   },
   {
    "kind": "homes",
@@ -811,11 +850,11 @@
    "compass": "S",
    "sector": [
     346.9,
-    53.9
+    63.6
    ],
    "buildings": 28,
    "homes": 28,
-   "exposure_share": 0.084
+   "exposure_share": 0.1006
   },
   {
    "kind": "workplaces",
@@ -823,12 +862,12 @@
    "distance_m": 1380,
    "compass": "N",
    "sector": [
-    134.9,
-    61.0
+    129.8,
+    66.1
    ],
    "buildings": 8,
    "homes": 0,
-   "exposure_share": 0.029
+   "exposure_share": 0.0308
   },
   {
    "kind": "homes",
@@ -845,29 +884,42 @@
   },
   {
    "kind": "homes",
-   "name": "North Triangle Dr homes, southeast, 0.9 mi",
-   "distance_m": 1402,
-   "compass": "SE",
-   "sector": [
-    300.4,
-    61.4
-   ],
-   "buildings": 4,
-   "homes": 4,
-   "exposure_share": 0.0607
-  },
-  {
-   "kind": "homes",
    "name": "Charlotte Dr homes",
    "distance_m": 1494,
    "compass": "SW",
    "sector": [
     1.0,
-    53.9
+    59.6
    ],
    "buildings": 64,
    "homes": 64,
-   "exposure_share": 0.0857
+   "exposure_share": 0.0991
+  },
+  {
+   "kind": "homes",
+   "name": "Algonquin Ter homes",
+   "distance_m": 1568,
+   "compass": "SE",
+   "sector": [
+    265.8,
+    62.7
+   ],
+   "buildings": 15,
+   "homes": 15,
+   "exposure_share": 0.1093
+  },
+  {
+   "kind": "homes",
+   "name": "Westerly Rd homes",
+   "distance_m": 1635,
+   "compass": "E",
+   "sector": [
+    254.1,
+    54.9
+   ],
+   "buildings": 36,
+   "homes": 36,
+   "exposure_share": 0.1019
   },
   {
    "kind": "homes",
@@ -875,8 +927,8 @@
    "distance_m": 1644,
    "compass": "NW",
    "sector": [
-    116.6,
-    55.7
+    115.1,
+    57.2
    ],
    "buildings": 3,
    "homes": 3,
@@ -888,8 +940,8 @@
    "distance_m": 1661,
    "compass": "NW",
    "sector": [
-    112.0,
-    65.9
+    111.4,
+    66.5
    ],
    "buildings": 6,
    "homes": 6,
@@ -901,8 +953,8 @@
    "distance_m": 1664,
    "compass": "N",
    "sector": [
-    149.8,
-    57.3
+    142.9,
+    64.2
    ],
    "buildings": 31,
    "homes": 25,
@@ -910,29 +962,42 @@
   },
   {
    "kind": "homes",
-   "name": "Duck Plain Rd homes",
-   "distance_m": 1747,
-   "compass": "E",
-   "sector": [
-    245.5,
-    55.0
-   ],
-   "buildings": 22,
-   "homes": 22,
-   "exposure_share": 0.12
-  },
-  {
-   "kind": "homes",
    "name": "Homes 1.1 mi NE",
-   "distance_m": 1755,
+   "distance_m": 1706,
    "compass": "NE",
    "sector": [
-    206.7,
-    41.9
+    197.7,
+    50.8
    ],
    "buildings": 3,
    "homes": 3,
-   "exposure_share": 0.1157
+   "exposure_share": 0.1362
+  },
+  {
+   "kind": "workplaces",
+   "name": "Samoset St businesses, southeast, 1.1 mi",
+   "distance_m": 1740,
+   "compass": "SE",
+   "sector": [
+    269.9,
+    58.5
+   ],
+   "buildings": 6,
+   "homes": 2,
+   "exposure_share": 0.1093
+  },
+  {
+   "kind": "homes",
+   "name": "Carver Rd homes",
+   "distance_m": 1765,
+   "compass": "S",
+   "sector": [
+    289.5,
+    100.9
+   ],
+   "buildings": 140,
+   "homes": 138,
+   "exposure_share": 0.1451
   },
   {
    "kind": "homes",
@@ -941,11 +1006,11 @@
    "compass": "S",
    "sector": [
     346.3,
-    50.2
+    58.2
    ],
    "buildings": 22,
    "homes": 22,
-   "exposure_share": 0.0609
+   "exposure_share": 0.084
   },
   {
    "kind": "homes",
@@ -953,8 +1018,8 @@
    "distance_m": 1813,
    "compass": "NW",
    "sector": [
-    114.1,
-    56.4
+    113.1,
+    57.4
    ],
    "buildings": 3,
    "homes": 3,
@@ -962,29 +1027,16 @@
   },
   {
    "kind": "homes",
-   "name": "Carver Rd homes",
-   "distance_m": 1814,
-   "compass": "S",
-   "sector": [
-    305.8,
-    76.4
-   ],
-   "buildings": 90,
-   "homes": 89,
-   "exposure_share": 0.0838
-  },
-  {
-   "kind": "homes",
    "name": "Kennedy Rd homes",
    "distance_m": 1815,
-   "compass": "NE",
+   "compass": "N",
    "sector": [
-    179.8,
-    47.3
+    169.6,
+    57.5
    ],
    "buildings": 20,
    "homes": 20,
-   "exposure_share": 0.1169
+   "exposure_share": 0.1208
   },
   {
    "kind": "workplaces",
@@ -1016,14 +1068,14 @@
    "kind": "homes",
    "name": "Copper Beech Dr homes",
    "distance_m": 1864,
-   "compass": "N",
+   "compass": "NW",
    "sector": [
-    132.6,
-    54.9
+    128.7,
+    58.8
    ],
    "buildings": 7,
    "homes": 7,
-   "exposure_share": 0.0176
+   "exposure_share": 0.0194
   },
   {
    "kind": "workplaces",
@@ -1039,43 +1091,17 @@
    "exposure_share": 0.0503
   },
   {
-   "kind": "homes",
-   "name": "Algonquin Ter homes",
-   "distance_m": 1888,
+   "kind": "workplaces",
+   "name": "Samoset St businesses, southeast, 1.2 mi",
+   "distance_m": 1882,
    "compass": "SE",
    "sector": [
-    265.8,
-    60.6
+    269.9,
+    53.5
    ],
-   "buildings": 15,
-   "homes": 15,
+   "buildings": 5,
+   "homes": 2,
    "exposure_share": 0.1093
-  },
-  {
-   "kind": "homes",
-   "name": "Bourne St homes",
-   "distance_m": 1902,
-   "compass": "NE",
-   "sector": [
-    210.9,
-    41.3
-   ],
-   "buildings": 3,
-   "homes": 3,
-   "exposure_share": 0.0902
-  },
-  {
-   "kind": "homes",
-   "name": "Samoset St homes",
-   "distance_m": 1908,
-   "compass": "SE",
-   "sector": [
-    299.9,
-    56.2
-   ],
-   "buildings": 6,
-   "homes": 6,
-   "exposure_share": 0.0721
   },
   {
    "kind": "homes",
@@ -1083,8 +1109,8 @@
    "distance_m": 1925,
    "compass": "NW",
    "sector": [
-    127.4,
-    52.7
+    124.4,
+    55.7
    ],
    "buildings": 6,
    "homes": 6,
@@ -1094,27 +1120,14 @@
    "kind": "homes",
    "name": "Tobi Cir homes",
    "distance_m": 1929,
-   "compass": "S",
+   "compass": "SW",
    "sector": [
     358.4,
-    45.2
+    52.3
    ],
    "buildings": 7,
    "homes": 7,
-   "exposure_share": 0.0771
-  },
-  {
-   "kind": "homes",
-   "name": "Eaton Way homes",
-   "distance_m": 1976,
-   "compass": "SE",
-   "sector": [
-    289.5,
-    59.3
-   ],
-   "buildings": 7,
-   "homes": 7,
-   "exposure_share": 0.0843
+   "exposure_share": 0.0936
   }
  ]
 }
