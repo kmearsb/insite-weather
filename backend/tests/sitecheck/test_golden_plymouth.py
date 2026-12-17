@@ -90,7 +90,9 @@ def test_review_conclusions(result) -> None:  # type: ignore[no-untyped-def]
     homes = sorted((f for f in result.findings if f.kind == "homes"), key=lambda f: f.distance_m)
     assert homes[0].name == "Industrial Park Rd homes" and homes[0].home_count == 2
     assert 330 < homes[0].distance_m < 410
-    assert 400 < by_name["Plymouth Rock Ter homes"].distance_m < 470
+    assert 440 < by_name["Plymouth Rock Ter homes"].distance_m < 500  # to the nearest house
+    # Only homes and sensitive places are mapped: no businesses (decided 2026-12-17).
+    assert {f.kind for f in result.findings} <= {"homes", *RECEPTOR_KINDS}
     assert 500 < by_name["Smelt Pond Rd home"].distance_m < 600
 
     # The yard's own buildings are the site: nothing is left "possibly part of the site".

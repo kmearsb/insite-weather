@@ -24,7 +24,6 @@ ReceptorKind = Literal["school", "child_care", "hospital", "care_home", "park"]
 Status = Literal["unconfirmed", "confirmed", "removed"]
 RunStatus = Literal["done", "partial", "failed"]
 
-OCCUPIED_USES: frozenset[str] = frozenset({"home", "workplace", "school", "medical"})
 RECEPTOR_KINDS: frozenset[str] = frozenset({"school", "child_care", "hospital", "care_home", "park"})
 
 

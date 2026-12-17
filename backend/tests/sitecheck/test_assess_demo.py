@@ -27,7 +27,6 @@ def test_findings_match_the_design_story(result) -> None:  # type: ignore[no-unt
         "Elm St homes",
         "Ridgeview Elementary",
         "Ridge Rd homes",
-        "Ridge Rd businesses",
     } <= set(names)
 
     maple = names["Maple Ridge homes"]
@@ -48,7 +47,9 @@ def test_findings_match_the_design_story(result) -> None:  # type: ignore[no-unt
     assert (rr.home_count, rr.compass) == (3, "W")
     assert rr.sector.contains(90)
 
-    assert names["Ridge Rd businesses"].kind == "workplaces"
+    # Businesses are not mapped: the Ridge Rd shops make no finding.
+    assert not any("businesses" in n for n in names)
+    assert {f.kind for f in result.findings} <= {"homes", "school", "possibly_on_site"}
 
 
 def test_buildings_near_pin_are_held_back(result) -> None:  # type: ignore[no-untyped-def]
@@ -85,7 +86,7 @@ def test_without_wind_is_partial_but_has_sectors() -> None:
     r = assess("demo", LAT, LON, demo_inputs(wind=False))
     assert r.status == "partial" and r.wind_rose is None and r.warnings
     assert all(f.exposure_share is None for f in r.findings)
-    assert len(r.sectors()) == 5
+    assert len(r.sectors()) == 4  # Maple Ridge, Elm St, Ridge Rd homes, Ridgeview Elementary
 
 
 def test_deterministic_ids() -> None:
@@ -100,9 +101,7 @@ def test_corrections_carry_over_and_feed_boost(result) -> None:  # type: ignore[
     t = datetime(2026, 12, 14, tzinfo=UTC)
     corrections = [
         Correction("rename", t, maple.id, maple.outline, {"name": "Maple Ridge"}),
-        Correction(
-            "remove", t, by_name(result, "Ridge Rd businesses").id, by_name(result, "Ridge Rd businesses").outline
-        ),
+        Correction("remove", t, by_name(result, "Elm St homes").id, by_name(result, "Elm St homes").outline),
         Correction("on_site", t, office.id, office.outline),
         Correction(
             "add",
@@ -119,12 +118,12 @@ def test_corrections_carry_over_and_feed_boost(result) -> None:  # type: ignore[
     r = assess("demo", LAT, LON, demo_inputs(), corrections=corrections)
     names = {f.name: f for f in r.findings}
     assert names["Maple Ridge"].status == "confirmed"
-    assert names["Ridge Rd businesses"].status == "removed"
+    assert names["Elm St homes"].status == "removed"
     assert names["New subdivision"].user_added and names["New subdivision"].compass == "SW"
     # The office was marked part of the site, so it is gone from the run entirely.
     assert sum(1 for f in r.findings if f.kind == "possibly_on_site") == 1
     sectors = r.sectors()
-    assert "Ridge Rd businesses" not in {s.name for s in sectors}
+    assert "Elm St homes" not in {s.name for s in sectors}
     # Wind from the NE now blows toward the user-added subdivision to the SW.
     boost = receptor_boost("moderate", 5.0, 35.0, sectors)
     assert boost.boosted and boost.sector is not None and boost.sector.name == "New subdivision"

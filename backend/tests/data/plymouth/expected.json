@@ -1,12 +1,12 @@
 {
- "summary": "We found 1990 homes in 39 groups within 1.2 mi of the site. The closest are the Industrial Park Rd homes, 0.2 mi E. Sensitive places nearby: School 0.4 mi E, Starboard Academy, 0.5 mi S, and Medical Center At The Park, 0.5 mi S and 18 more.",
+ "summary": "We found 2005 homes in 47 groups within 1.2 mi of the site. The closest are the Industrial Park Rd homes, 0.2 mi E. Sensitive places nearby: School 0.4 mi E, Starboard Academy, 0.5 mi S, and Medical Center At The Park, 0.5 mi S and 18 more.",
  "stats": {
-  "buildings_used": 2176,
-  "buildings_inferred_homes": 179,
+  "buildings_used": 2179,
+  "buildings_inferred_homes": 178,
   "buildings_near_pin": 0,
   "buildings_on_site": 18,
-  "clusters": 65,
-  "homes": 1990,
+  "clusters": 47,
+  "homes": 2005,
   "receptors": 21,
   "exit_roads": 100
  },
@@ -285,84 +285,6 @@
    "exposure_share": 0.0688
   },
   {
-   "kind": "workplaces",
-   "name": "Cherry St businesses, northeast",
-   "distance_m": 32,
-   "compass": "NE",
-   "sector": [
-    95.6,
-    269.1
-   ],
-   "buildings": 5,
-   "homes": 0,
-   "exposure_share": 0.3574
-  },
-  {
-   "kind": "workplaces",
-   "name": "Commerce Way businesses, south, 0.1 mi",
-   "distance_m": 229,
-   "compass": "S",
-   "sector": [
-    314.7,
-    114.2
-   ],
-   "buildings": 4,
-   "homes": 0,
-   "exposure_share": 0.1451
-  },
-  {
-   "kind": "workplaces",
-   "name": "Industrial Park Rd businesses, east",
-   "distance_m": 263,
-   "compass": "E",
-   "sector": [
-    241.1,
-    111.2
-   ],
-   "buildings": 6,
-   "homes": 0,
-   "exposure_share": 0.1729
-  },
-  {
-   "kind": "workplaces",
-   "name": "Industrial Park Rd businesses, south",
-   "distance_m": 338,
-   "compass": "S",
-   "sector": [
-    269.7,
-    133.1
-   ],
-   "buildings": 6,
-   "homes": 0,
-   "exposure_share": 0.2118
-  },
-  {
-   "kind": "workplaces",
-   "name": "Mariner's Way businesses",
-   "distance_m": 340,
-   "compass": "SW",
-   "sector": [
-    352.8,
-    81.6
-   ],
-   "buildings": 4,
-   "homes": 2,
-   "exposure_share": 0.1166
-  },
-  {
-   "kind": "workplaces",
-   "name": "Cherry St businesses, east",
-   "distance_m": 348,
-   "compass": "E",
-   "sector": [
-    190.7,
-    95.4
-   ],
-   "buildings": 3,
-   "homes": 1,
-   "exposure_share": 0.2179
-  },
-  {
    "kind": "homes",
    "name": "Industrial Park Rd homes",
    "distance_m": 369,
@@ -376,95 +298,30 @@
    "exposure_share": 0.1382
   },
   {
-   "kind": "workplaces",
-   "name": "Industrial Park Rd businesses, southeast",
-   "distance_m": 380,
-   "compass": "SE",
+   "kind": "homes",
+   "name": "Plymouth Rock Ter homes",
+   "distance_m": 470,
+   "compass": "NE",
    "sector": [
-    259.0,
-    119.9
+    201.1,
+    75.1
    ],
-   "buildings": 2,
-   "homes": 0,
-   "exposure_share": 0.1716
-  },
-  {
-   "kind": "workplaces",
-   "name": "Colony Village Dr businesses",
-   "distance_m": 381,
-   "compass": "S",
-   "sector": [
-    330.1,
-    93.3
-   ],
-   "buildings": 4,
-   "homes": 0,
-   "exposure_share": 0.1225
-  },
-  {
-   "kind": "workplaces",
-   "name": "Commerce Way businesses, south, 0.3 mi",
-   "distance_m": 406,
-   "compass": "S",
-   "sector": [
-    281.1,
-    130.1
-   ],
-   "buildings": 3,
-   "homes": 0,
-   "exposure_share": 0.1848
+   "buildings": 5,
+   "homes": 5,
+   "exposure_share": 0.1759
   },
   {
    "kind": "homes",
-   "name": "Plymouth Rock Ter homes",
-   "distance_m": 437,
+   "name": "Columbus Rd home",
+   "distance_m": 545,
    "compass": "NE",
    "sector": [
-    195.2,
-    82.1
+    190.7,
+    77.7
    ],
-   "buildings": 8,
-   "homes": 5,
-   "exposure_share": 0.1964
-  },
-  {
-   "kind": "workplaces",
-   "name": "Commerce Way businesses, south, 0.3 mi",
-   "distance_m": 487,
-   "compass": "S",
-   "sector": [
-    315.8,
-    108.7
-   ],
-   "buildings": 10,
-   "homes": 0,
-   "exposure_share": 0.1451
-  },
-  {
-   "kind": "workplaces",
-   "name": "Aldrin Rd businesses",
-   "distance_m": 525,
-   "compass": "E",
-   "sector": [
-    235.1,
-    72.2
-   ],
-   "buildings": 3,
+   "buildings": 1,
    "homes": 1,
-   "exposure_share": 0.1382
-  },
-  {
-   "kind": "workplaces",
-   "name": "Businesses 0.3 mi N",
-   "distance_m": 543,
-   "compass": "N",
-   "sector": [
-    128.8,
-    86.9
-   ],
-   "buildings": 3,
-   "homes": 0,
-   "exposure_share": 0.0949
+   "exposure_share": 0.1744
   },
   {
    "kind": "homes",
@@ -478,19 +335,6 @@
    "buildings": 1,
    "homes": 1,
    "exposure_share": 0.0297
-  },
-  {
-   "kind": "workplaces",
-   "name": "West Cherry St businesses",
-   "distance_m": 602,
-   "compass": "E",
-   "sector": [
-    231.9,
-    59.6
-   ],
-   "buildings": 3,
-   "homes": 0,
-   "exposure_share": 0.1189
   },
   {
    "kind": "homes",
@@ -519,32 +363,6 @@
    "exposure_share": 0.0297
   },
   {
-   "kind": "workplaces",
-   "name": "Samoset St businesses, east",
-   "distance_m": 709,
-   "compass": "E",
-   "sector": [
-    248.7,
-    74.8
-   ],
-   "buildings": 6,
-   "homes": 0,
-   "exposure_share": 0.1475
-  },
-  {
-   "kind": "workplaces",
-   "name": "Gallen Rd businesses",
-   "distance_m": 756,
-   "compass": "N",
-   "sector": [
-    136.6,
-    87.9
-   ],
-   "buildings": 8,
-   "homes": 1,
-   "exposure_share": 0.1284
-  },
-  {
    "kind": "homes",
    "name": "Orense St homes",
    "distance_m": 757,
@@ -556,6 +374,19 @@
    "buildings": 2,
    "homes": 2,
    "exposure_share": 0.1657
+  },
+  {
+   "kind": "homes",
+   "name": "West Cherry St homes",
+   "distance_m": 776,
+   "compass": "E",
+   "sector": [
+    233.3,
+    55.5
+   ],
+   "buildings": 2,
+   "homes": 2,
+   "exposure_share": 0.0998
   },
   {
    "kind": "homes",
@@ -584,32 +415,6 @@
    "exposure_share": 0.0337
   },
   {
-   "kind": "workplaces",
-   "name": "Marc Dr businesses",
-   "distance_m": 814,
-   "compass": "SE",
-   "sector": [
-    272.2,
-    90.9
-   ],
-   "buildings": 13,
-   "homes": 3,
-   "exposure_share": 0.1205
-  },
-  {
-   "kind": "workplaces",
-   "name": "William C Gould Junior Way businesses",
-   "distance_m": 820,
-   "compass": "N",
-   "sector": [
-    154.9,
-    76.2
-   ],
-   "buildings": 4,
-   "homes": 2,
-   "exposure_share": 0.143
-  },
-  {
    "kind": "homes",
    "name": "Garibaldi St homes",
    "distance_m": 821,
@@ -621,32 +426,6 @@
    "buildings": 17,
    "homes": 17,
    "exposure_share": 0.1759
-  },
-  {
-   "kind": "workplaces",
-   "name": "Resnik Rd businesses",
-   "distance_m": 822,
-   "compass": "S",
-   "sector": [
-    309.1,
-    96.1
-   ],
-   "buildings": 17,
-   "homes": 0,
-   "exposure_share": 0.1299
-  },
-  {
-   "kind": "workplaces",
-   "name": "Businesses 0.5 mi S",
-   "distance_m": 834,
-   "compass": "S",
-   "sector": [
-    280.7,
-    104.0
-   ],
-   "buildings": 2,
-   "homes": 1,
-   "exposure_share": 0.1222
   },
   {
    "kind": "homes",
@@ -706,25 +485,12 @@
    "distance_m": 1007,
    "compass": "E",
    "sector": [
-    233.3,
-    68.3
+    233.7,
+    67.9
    ],
-   "buildings": 303,
-   "homes": 297,
+   "buildings": 296,
+   "homes": 296,
    "exposure_share": 0.1382
-  },
-  {
-   "kind": "workplaces",
-   "name": "Commerce Way businesses, south, 0.6 mi",
-   "distance_m": 1010,
-   "compass": "S",
-   "sector": [
-    342.6,
-    66.8
-   ],
-   "buildings": 5,
-   "homes": 0,
-   "exposure_share": 0.084
   },
   {
    "kind": "homes",
@@ -733,9 +499,9 @@
    "compass": "NE",
    "sector": [
     207.1,
-    74.9
+    73.3
    ],
-   "buildings": 374,
+   "buildings": 366,
    "homes": 366,
    "exposure_share": 0.1974
   },
@@ -748,7 +514,7 @@
     157.1,
     79.6
    ],
-   "buildings": 149,
+   "buildings": 148,
    "homes": 148,
    "exposure_share": 0.143
   },
@@ -761,22 +527,35 @@
     177.4,
     80.8
    ],
-   "buildings": 142,
+   "buildings": 141,
    "homes": 141,
    "exposure_share": 0.1719
   },
   {
-   "kind": "workplaces",
-   "name": "Marion Dr businesses, north, 0.7 mi",
-   "distance_m": 1146,
-   "compass": "N",
+   "kind": "homes",
+   "name": "Mariner's Way homes",
+   "distance_m": 1095,
+   "compass": "SW",
    "sector": [
-    128.0,
-    72.8
+    16.2,
+    50.1
    ],
-   "buildings": 8,
-   "homes": 1,
-   "exposure_share": 0.0513
+   "buildings": 2,
+   "homes": 2,
+   "exposure_share": 0.0901
+  },
+  {
+   "kind": "homes",
+   "name": "Cabot Way homes",
+   "distance_m": 1135,
+   "compass": "NE",
+   "sector": [
+    171.0,
+    60.1
+   ],
+   "buildings": 2,
+   "homes": 2,
+   "exposure_share": 0.1357
   },
   {
    "kind": "homes",
@@ -819,6 +598,19 @@
   },
   {
    "kind": "homes",
+   "name": "Marc Dr homes",
+   "distance_m": 1229,
+   "compass": "SE",
+   "sector": [
+    273.5,
+    72.2
+   ],
+   "buildings": 5,
+   "homes": 5,
+   "exposure_share": 0.1057
+  },
+  {
+   "kind": "homes",
    "name": "Megansett Dr homes",
    "distance_m": 1248,
    "compass": "S",
@@ -855,19 +647,6 @@
    "buildings": 28,
    "homes": 28,
    "exposure_share": 0.1006
-  },
-  {
-   "kind": "workplaces",
-   "name": "Marion Dr businesses, north, 0.9 mi",
-   "distance_m": 1380,
-   "compass": "N",
-   "sector": [
-    129.8,
-    66.1
-   ],
-   "buildings": 8,
-   "homes": 0,
-   "exposure_share": 0.0308
   },
   {
    "kind": "homes",
@@ -954,9 +733,9 @@
    "compass": "N",
    "sector": [
     142.9,
-    64.2
+    61.6
    ],
-   "buildings": 31,
+   "buildings": 25,
    "homes": 25,
    "exposure_share": 0.0476
   },
@@ -974,19 +753,6 @@
    "exposure_share": 0.1362
   },
   {
-   "kind": "workplaces",
-   "name": "Samoset St businesses, southeast, 1.1 mi",
-   "distance_m": 1740,
-   "compass": "SE",
-   "sector": [
-    269.9,
-    58.5
-   ],
-   "buildings": 6,
-   "homes": 2,
-   "exposure_share": 0.1093
-  },
-  {
    "kind": "homes",
    "name": "Carver Rd homes",
    "distance_m": 1765,
@@ -995,7 +761,7 @@
     289.5,
     100.9
    ],
-   "buildings": 140,
+   "buildings": 138,
    "homes": 138,
    "exposure_share": 0.1451
   },
@@ -1011,6 +777,19 @@
    "buildings": 22,
    "homes": 22,
    "exposure_share": 0.084
+  },
+  {
+   "kind": "homes",
+   "name": "Homes 1.1 mi N",
+   "distance_m": 1800,
+   "compass": "N",
+   "sector": [
+    156.0,
+    54.7
+   ],
+   "buildings": 1,
+   "homes": 1,
+   "exposure_share": 0.089
   },
   {
    "kind": "homes",
@@ -1039,19 +818,6 @@
    "exposure_share": 0.1208
   },
   {
-   "kind": "workplaces",
-   "name": "Businesses 1.1 mi W",
-   "distance_m": 1848,
-   "compass": "W",
-   "sector": [
-    47.7,
-    45.2
-   ],
-   "buildings": 6,
-   "homes": 0,
-   "exposure_share": 0.0503
-  },
-  {
    "kind": "homes",
    "name": "Forest St homes",
    "distance_m": 1861,
@@ -1063,6 +829,19 @@
    "buildings": 12,
    "homes": 12,
    "exposure_share": 0.0221
+  },
+  {
+   "kind": "homes",
+   "name": "Homes 1.2 mi N",
+   "distance_m": 1862,
+   "compass": "N",
+   "sector": [
+    140.9,
+    55.1
+   ],
+   "buildings": 1,
+   "homes": 1,
+   "exposure_share": 0.0271
   },
   {
    "kind": "homes",
@@ -1078,30 +857,17 @@
    "exposure_share": 0.0194
   },
   {
-   "kind": "workplaces",
-   "name": "Businesses 1.2 mi W",
-   "distance_m": 1866,
-   "compass": "W",
-   "sector": [
-    46.4,
-    48.5
-   ],
-   "buildings": 2,
-   "homes": 0,
-   "exposure_share": 0.0503
-  },
-  {
-   "kind": "workplaces",
-   "name": "Samoset St businesses, southeast, 1.2 mi",
-   "distance_m": 1882,
+   "kind": "homes",
+   "name": "Samoset St homes",
+   "distance_m": 1883,
    "compass": "SE",
    "sector": [
-    269.9,
-    53.5
+    270.7,
+    51.7
    ],
-   "buildings": 5,
+   "buildings": 2,
    "homes": 2,
-   "exposure_share": 0.1093
+   "exposure_share": 0.0873
   },
   {
    "kind": "homes",

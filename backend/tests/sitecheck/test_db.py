@@ -107,7 +107,6 @@ def test_save_run_and_read_exposure_sectors(dsn, site) -> None:  # type: ignore[
         "Ridgeview Elementary",
         "Ridge Rd homes",
         "Maple Ridge homes",
-        "Ridge Rd businesses",
         "Elm St homes",
     }  # buildings near the pin are held back
     kind, status, lo, hi = got["Maple Ridge homes"]
@@ -128,7 +127,7 @@ def test_corrections_after_the_run_apply_in_the_view_and_carry_into_the_next_run
         )
         ids = dict(conn.execute("select name, id from public.receptor_clusters where site_id = %s", (sid,)).fetchall())
         add_correction(conn, sid, DEMO_LAT, DEMO_LON, "rename", ids["Maple Ridge homes"], {"name": "Maple Ridge"}, uid)
-        add_correction(conn, sid, DEMO_LAT, DEMO_LON, "remove", ids["Ridge Rd businesses"], user_id=uid)
+        add_correction(conn, sid, DEMO_LAT, DEMO_LON, "remove", ids["Elm St homes"], user_id=uid)
         add_correction(
             conn,
             sid,
@@ -155,7 +154,7 @@ def test_corrections_after_the_run_apply_in_the_view_and_carry_into_the_next_run
         )
         got = sectors(conn, sid)
         assert got["Maple Ridge"][1] == "confirmed"
-        assert "Ridge Rd businesses" not in got
+        assert "Elm St homes" not in got
         assert got["New subdivision"][0] == "homes"
 
         # The next run re-applies every correction itself, from the outline snapshots.

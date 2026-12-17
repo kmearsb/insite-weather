@@ -2,7 +2,7 @@
 
 **Status:** Draft v0.4 (boost limit set) · **Updated:** 2026-12-17 · **Implements:** [PRD](./PRD.md) §6.7, v1 layers · **Parent:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) §8
 
-The site check maps what is around a site and turns it into rules the hourly check can use. It starts by agreeing the site's boundary with the user. From that boundary it finds the homes and occupied buildings within 2 km, groups them into named clusters, finds schools, hospitals, child care, care homes and parks, works out which wind directions carry dust toward each, and measures how often that wind blows. This document is the detailed design for that feature; where it is more specific than the parent design, it wins.
+The site check maps what is around a site and turns it into rules the hourly check can use. It starts by agreeing the site's boundary with the user. From that boundary it finds the homes within 2 km, groups them into named clusters, finds schools, hospitals, child care, care homes and parks, works out which wind directions carry dust toward each, and measures how often that wind blows. This document is the detailed design for that feature; where it is more specific than the parent design, it wins.
 
 ## 1. Scope
 
@@ -63,7 +63,7 @@ Notes:
 
 ## 4. Pipeline
 
-All steps after loading are pure functions in `insite/core/sitecheck/`. Every tunable number lives in one versioned parameter set (`sitecheck` v3) that each run records.
+All steps after loading are pure functions in `insite/core/sitecheck/`. Every tunable number lives in one versioned parameter set (`sitecheck` v4) that each run records.
 
 | Parameter | v1 value | Used in |
 |---|---|---|
@@ -74,7 +74,6 @@ All steps after loading are pure functions in `insite/core/sitecheck/`. Every tu
 | `cluster_min_buildings` | 3 | §4.4 |
 | `max_arc_deg` | 45 | §4.4 split clusters wider than this, seen from the pin |
 | `max_depth_m` | 1000 | §4.4 split clusters deeper than this |
-| `home_share` | 0.6 | §4.5 a cluster is "homes" at or above this share |
 | `unknown_home_area_m2` | 50–500 | §4.2 untyped footprints in this range can count as homes |
 | `unknown_home_context_m` | 100 | §4.2 …if a known home is this close |
 | `accessory_gap_m` | 15 | §4.2 …but not this close (a garage or shed) |
@@ -85,7 +84,7 @@ All steps after loading are pure functions in `insite/core/sitecheck/`. Every tu
 | `exit_road_m` | 300 | §4.10 |
 | `boost_min_speed_ms` | 3.58 (8 mph) | §4.8, §6 |
 | `boost_max_distance_m` | 500 | §6 only findings this close to the boundary raise the tier |
-| `boost_kinds` | homes, school, child_care, hospital, care_home, park | §6 businesses never raise the tier |
+| `boost_kinds` | homes, school, child_care, hospital, care_home, park | §6 every kind of finding the check makes |
 | `dust_speed_ms` | 6.71 (15 mph) | §4.8 |
 | `wind_years` | 3 | §4.8 |
 
@@ -118,7 +117,7 @@ Everything is projected to an **azimuthal equidistant projection centred on the 
 4. **Untyped footprints:** an Overture footprint with no subtype is first classed from its OSM `class` where it has one (house, apartments → home; school → school; garage, shed, barn → ignore). A building still `unknown` (including FEMA Unclassified) counts as a home only if its footprint is 50–500 m² and, when FEMA data is loaded, a known home lies 15–100 m from it. Otherwise it is dropped.
    - Why: FEMA lists every building over 450 sq ft, so an extra footprint is usually a garage or shed beside a house (closer than 15 m), or a canopy or store in a business area (no home within 100 m). In Plymouth, counting all of them made 208 extra "homes", including fake homes 0.1 mi from the site. A new house FEMA missed still counts, because it sits among other homes.
    - Without FEMA data there is no context, so size alone decides.
-5. **Industrial land is not a neighbor.** A `workplace` or `unknown` building whose centroid lies on an industrial parcel (class 4 in Massachusetts) is dropped, like FEMA Industrial buildings. Homes on industrial land are kept: a house is somebody's home whatever the zoning.
+5. **Business land has no inferred homes.** An `unknown` building whose centroid lies on a commercial or industrial parcel (classes 3 and 4 in Massachusetts) is dropped, so §4.2 step 4 cannot count it as a home. In Plymouth this removed an office condo counted as a home. Buildings FEMA or Overture call houses are kept wherever they stand: a house is somebody's home whatever the zoning.
 6. **The site itself.** A building at least half inside the confirmed boundary is part of the site: it is counted (`buildings_on_site`) and never mapped as a neighbor. Places inside the boundary are not receptors.
 
 ### 4.3 Possibly part of the site (pin-only runs)
@@ -127,7 +126,7 @@ Only when there is no confirmed boundary: buildings with any part within 150 m o
 
 ### 4.4 Clusters
 
-Occupied buildings (`home`, `workplace`, `school`, `medical`) are clustered on their centroids:
+**Only homes are clustered and mapped.** Businesses (`workplace`) are not neighbor findings (decided 2026-12-17): the map shows homes and sensitive places only. School and medical buildings appear only as part of a receptor (§4.6). Homes are clustered on their centroids:
 1. **Density clustering** (DBSCAN): buildings within 75 m of each other chain together; a cluster needs at least 3 buildings. Implemented with a grid index, so 20,000 buildings take well under a second.
 2. **Scattered buildings** that join no cluster are grouped by 16-point compass sector and distance band (0–500 m, 500–1000 m, 1000–2000 m), so rural homes still form findings ("3 homes 0.3 mi W").
 3. **Split wide clusters:** seen from the pin, a cluster spanning more than 45° is split along the 16-point sector lines (22.5° each); one deeper than 1000 m is split at the distance bands. A piece with fewer than 3 buildings joins the largest neighbouring piece of the same cluster. This keeps each finding narrow enough to have a meaningful wind direction.
@@ -135,7 +134,7 @@ Occupied buildings (`home`, `workplace`, `school`, `medical`) are clustered on t
 ### 4.5 Cluster facts
 
 For each cluster:
-- **Kind:** `homes` if at least 60% of its buildings are homes, otherwise `workplaces`.
+- **Kind:** always `homes`.
 - **Distance:** from the nearest point of the boundary to its nearest building edge, since that is where dust leaves and arrives first.
 - **Direction:** bearing from the boundary's centroid to the cluster's centroid, reported as a 16-point compass word.
 - **Outline:** convex hull of its footprints, for the map.
@@ -178,7 +177,7 @@ Tried in order, first match wins:
 2. The road name nearest to the most of its buildings, within 100 m, from road classes people live on (residential, living street, unclassified, tertiary, secondary, primary): "Elm St homes". Suffixes are shortened (Street → St, Road → Rd, Avenue → Ave, Drive → Dr, Lane → Ln, Court → Ct, Boulevard → Blvd, Place → Pl, Circle → Cir, Highway → Hwy).
 3. A fallback from the facts: "Homes 0.6 mi NE".
 
-Workplace clusters end in "businesses" instead of "homes". Receptors use the place name, or "School 1.0 mi E" without one. Two findings with the same name get their compass word added ("Elm St homes, north").
+Receptors use the place name, or "School 1.0 mi E" without one. Two findings with the same name get their compass word added ("Elm St homes, north").
 
 ### 4.10 Exit roads
 
@@ -213,13 +212,13 @@ def receptor_boost(tier: Tier, wind_speed_ms: float, wind_from_deg: float,
 ```
 
 - A **moderate** dust hour becomes **high** when the wind is at least 8 mph and comes from inside the sector of a **home cluster or sensitive receptor within 500 m of the site boundary**. The result names the finding (closest first) and whether it is confirmed.
-- Businesses, and anything farther than 500 m, are mapped on the Site page (out to 2 km) but never change the tier, and alerts do not mention them.
+- Findings farther than 500 m are shown on the Site page (out to 2 km) but never change the tier, and alerts do not mention them. Businesses are not mapped at all (§4.4).
 - It never lowers a tier and never touches stormwater.
 - Community report overrides (parent §9.4) are passed in as `overrides` and apply at any distance.
 
 **Why 500 m (decided 2026-12-17).** It is the high end of published separation distances for quarries: dust problems are "uncommon beyond 250 m" of sand and gravel work and 400 m of hard rock (IAQM mineral dust guidance, 2016†: read through quoting reports, not the original), and EPA Victoria's separation guideline sets 500 m for quarrying. Other air-quality rules cluster nearby: 1,000 ft (305 m) for school notice in California (Health and Safety Code 42301.6) and for health-risk screening (CARB, Bay Area AQMD); a quarter mile (about 400 m) for Texas rock-crusher setbacks and California's pesticide rule near schools; 300–500 m for the near-road pollution zone (HEI 2010). Neighbors inside this distance are closer than the rules recommend, so they are the most exposed. Measured from the boundary rather than from the dust-raising work, it is on the cautious side.
 
-**What it does in Plymouth** (hours with sustained wind 15–20 mph, 2023–2026, from the two-parcel boundary): the boost applies in 58% of them (7 homes in 2 groups). Counting businesses it would be 99%; counting everything within 1 km, 99.6%.
+**What it does in Plymouth** (hours with sustained wind 15–20 mph, 2023–2026, from the two-parcel boundary): the boost applies in 56% of them (7 homes in 2 groups: Industrial Park Rd, 370 m, and Plymouth Rock Ter, 470 m). Counting businesses it would have been 99%; counting everything within 1 km, 99.6%.
 
 Larger reaches were considered and set aside. Ontario's D-6 guideline pairs each setback with a wider "area of influence" (1 km for heavy industry), and a 30 µm grain lifted 10 m can carry about 1 km in a 15 mph wind. Around a site ringed by homes, that would turn almost every moderate hour into high, so the farther findings stay on the Site page only.
 
@@ -304,7 +303,7 @@ Use a current Overture release (list `s3://overturemaps-us-west-2/release/`); 20
 |---|---|
 | Geometry | Bearings and compass words at known points; arcs that cross north; widening and turning sectors around |
 | Clustering | Synthetic grids: separate neighborhoods stay apart, a ring of houses around the pin splits by sector, scattered rural homes group by sector and band |
-| Boundary | Owner matching; the suggestion is only the parcel under the pin, with same-owner candidates; distances and sectors from the boundary edge; the sector drawn along the site; on-site buildings dropped; businesses on industrial parcels dropped and homes kept; parcel extracts never keep names on homes; the command line refuses to map before a boundary |
+| Boundary | Owner matching; the suggestion is only the parcel under the pin, with same-owner candidates; distances and sectors from the boundary edge; the sector drawn along the site; on-site buildings dropped; untyped buildings on business parcels not counted as homes, while typed houses are kept; parcel extracts never keep names on homes; the command line refuses to map before a boundary |
 | Buildings and receptors | Use mapping, the FEMA-first merge, untyped footprints, place matching and its exclusions, dedupe |
 | Names | Division beats road; road suffixes; fallback; duplicate names |
 | Wind | Rose counts and shares on a hand-built series, including calm hours and directions on sector edges |
@@ -321,7 +320,7 @@ A 2 km Overture query reads only the row groups that overlap the site (a few MB)
 1. Overture labels: confirmed for schools, preschools, hospitals, assisted living, hospice, dog parks and sports fields in Plymouth. Not yet seen in real data: `child_care`/`day_care`, `nursing_home`, `playground`. Known mislabels: Overture calls some clinics `hospital` ("Medical Center At The Park"); users can remove them (§5). Excluding `specialty_school` may also drop special-education programs for children (Pilgrim Area Collaborative in Plymouth is tagged that way at one address and as a school at another); the user confirms or adds them on the Site page.
 2. Confirm the dynamical.org URMA variable names, archive start and update lag.
 3. Is 75 m the right chaining distance for pilot neighborhoods, and is 45° the right split? Tune on the 3 pilot sites.
-4. ~~Should workplaces count toward the receptor boost?~~ Decided 2026-12-17: no. Businesses are mapped but never raise the tier (§6).
+4. ~~Should workplaces count toward the receptor boost?~~ Decided 2026-12-17: no, and they are not mapped either (§4.4, §6).
 5. FEMA state files on the Volume, or the feature service per site (parent open question 8)?
 6. ~~**The boost needs a distance limit.**~~ Decided 2026-12-17: 500 m from the boundary (§6). Background: (Numbers below were measured from the pin, before the boundary; measured from the quarry parcel's edge, findings are up to 200 m closer and sectors wider, so coverage is higher still.) In Plymouth, homes and receptors within 2 km surround the site: their sectors cover 97% of the compass, so the boost would turn 98% of windy moderate hours into high, which is the same as alerting on high every time. Limited to findings within 800 m (0.5 mi), it applies in 16% of windy hours (73% if workplaces count); within 1,200 m, 60% (95%). Proposal: keep mapping to 2 km for the Site page, but boost only for findings within a set distance, and decide question 4 at the same time.
 7. **Parcel data outside Massachusetts.** Santa Barbara County's parcel layer (use codes, owner field, terms of use) is unverified†. Without parcels, the user draws the boundary and the industrial-land rule (§4.2) does not apply.

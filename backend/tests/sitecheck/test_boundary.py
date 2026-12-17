@@ -19,7 +19,7 @@ from insite.core.sitecheck import assess
 from insite.core.sitecheck.boundary import boundary_from_parcels, owner_key, same_owner, suggest_boundary
 from insite.core.sitecheck.facts import outline_facts
 from insite.core.sitecheck.geo import Arc, SiteFrame
-from insite.core.sitecheck.model import RawParcel
+from insite.core.sitecheck.model import RawBuilding, RawParcel
 from insite.core.sitecheck.params import DEFAULT_PARAMS
 
 FRAME = SiteFrame(DEMO_LAT, DEMO_LON)
@@ -158,21 +158,18 @@ def test_run_with_boundary_measures_from_its_edge() -> None:
     assert maple.distance_m == pytest.approx(by_pin["Maple Ridge homes"].distance_m - 150, abs=1)
 
 
-def test_businesses_on_industrial_parcels_are_not_neighbors() -> None:
-    inputs = replace(
-        demo_inputs(),
-        parcels=[
-            parcel("shops", box(-1100, -60, -850, 0)),  # the Ridge Rd shops, here on industrial land
-            parcel("ridge_rd", box(-500, -100, -400, 100)),  # Ridge Rd homes, also on industrial land
-        ],
-    )
-    without = assess("demo", DEMO_LAT, DEMO_LON, demo_inputs())
-    with_parcels = assess("demo", DEMO_LAT, DEMO_LON, inputs)
-    kinds = {f.kind for f in without.findings}
-    assert "workplaces" in kinds
-    assert "workplaces" not in {f.kind for f in with_parcels.findings}
-    # A house on industrial land is still somebody's home.
-    assert with_parcels.stats["homes"] == without.stats["homes"]
+@pytest.mark.parametrize("land_use", ["industrial", "commercial"])
+def test_untyped_buildings_on_business_parcels_are_not_homes(land_use: str) -> None:
+    # An untyped footprint beside the Ridge Rd homes would count as a home FEMA missed...
+    shed = RawBuilding("ovt-x", "overture", FRAME.to_wgs84(box(-455, 30, -441, 42)))
+    base = replace(demo_inputs(), buildings=[*demo_inputs().buildings, shed])
+    without = assess("demo", DEMO_LAT, DEMO_LON, base)
+    # ...unless it stands on business land. The FEMA houses there are still homes.
+    industrial = replace(base, parcels=[parcel("ridge_rd", box(-500, -100, -400, 100), land_use=land_use)])
+    with_parcels = assess("demo", DEMO_LAT, DEMO_LON, industrial)
+    plain = assess("demo", DEMO_LAT, DEMO_LON, demo_inputs())
+    assert without.stats["homes"] == plain.stats["homes"] + 1
+    assert with_parcels.stats["homes"] == plain.stats["homes"]
 
 
 def test_geojson_carries_the_boundary_and_swept_sectors() -> None:

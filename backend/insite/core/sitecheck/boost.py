@@ -2,8 +2,8 @@
 
 A moderate dust hour becomes high when the wind is at least 8 mph and comes from inside
 the exposure sector of a home cluster or sensitive receptor within 500 m of the site
-boundary, or of a community-report override. Businesses and anything farther away are
-mapped on the Site page but never change the tier. It never lowers a tier and never
+boundary, or of a community-report override. Anything farther away is shown on the Site
+page but never changes the tier. It never lowers a tier and never
 applies to stormwater.
 """
 

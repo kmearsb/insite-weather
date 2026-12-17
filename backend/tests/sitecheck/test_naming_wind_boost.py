@@ -98,7 +98,7 @@ SECTORS = [
     ExposureSector("b", "Ridgeview Elementary", "school", 480, "E", Arc(254, 32), status="confirmed"),
     ExposureSector("c", "Removed homes", "homes", 300, "S", Arc(0, 40), status="removed"),
     ExposureSector("d", "Elm St homes", "homes", 650, "NE", Arc(210, 30)),  # beyond 500 m
-    ExposureSector("e", "Ridge Rd businesses", "workplaces", 100, "W", Arc(60, 40)),  # businesses never count
+    ExposureSector("e", "Ridge Rd businesses", "workplaces", 100, "W", Arc(60, 40)),  # e.g. user-added: never counts
 ]
 
 

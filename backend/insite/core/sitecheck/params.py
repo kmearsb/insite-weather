@@ -13,7 +13,7 @@ MPH = 0.44704  # metres per second in one mile per hour
 
 @dataclass(frozen=True)
 class SiteCheckParams:
-    version: int = 3
+    version: int = 4
     radius_m: float = 2000.0
     on_site_radius_m: float = 150.0
     on_site_min_area_m2: float = 50.0
@@ -22,7 +22,6 @@ class SiteCheckParams:
     max_arc_deg: float = 45.0
     max_depth_m: float = 1000.0
     distance_bands_m: tuple[float, ...] = (500.0, 1000.0)
-    home_share: float = 0.6
     unknown_home_min_area_m2: float = 50.0
     unknown_home_max_area_m2: float = 500.0
     unknown_home_context_m: float = 100.0
@@ -42,7 +41,7 @@ class SiteCheckParams:
     # The boost only counts findings this close to the site boundary (design §6, decided 2026-12-17):
     # the high end of published quarry setbacks (IAQM 250/400 m, EPA Victoria 500 m).
     boost_max_distance_m: float = 500.0
-    # Homes and sensitive places; businesses are mapped but never raise the tier.
+    # Homes and sensitive places (the only findings made since v4; businesses are not mapped).
     boost_kinds: tuple[str, ...] = ("homes", "school", "child_care", "hospital", "care_home", "park")
     dust_speed_ms: float = round(15 * MPH, 2)  # 6.71
     wind_years: int = 3

@@ -15,7 +15,6 @@ from .corrections import Correction, apply_corrections, carry_over, excluded_are
 from .facts import ORIGIN, display_outline, outline_facts
 from .geo import SiteFrame
 from .model import (
-    OCCUPIED_USES,
     Assessment,
     Building,
     ExitRoad,
@@ -69,8 +68,8 @@ def _cluster_findings(
     out: list[Finding] = []
     for g in groups:
         members = [buildings[i] for i in g]
-        homes = sum(1 for b in members if b.use == "home")
-        kind: FindingKind = "homes" if homes / len(members) >= params.home_share else "workplaces"
+        homes = len(members)  # only homes are clustered (design §4.4)
+        kind: FindingKind = "homes"
         footprints = union_all([b.footprint for b in members])
         facts = outline_facts(footprints, params, site)
         centroids = [b.centroid for b in members]
@@ -79,9 +78,7 @@ def _cluster_findings(
             Finding(
                 id=_finding_id(site_key, kind, footprints, [b.id for b in members]),
                 kind=kind,
-                name=cluster_name(
-                    base, kind, homes if kind == "homes" else len(members), facts.distance_m, facts.compass
-                ),
+                name=cluster_name(base, kind, homes, facts.distance_m, facts.compass),
                 outline=display_outline(footprints),
                 distance_m=facts.distance_m,
                 bearing_deg=facts.bearing_deg,
@@ -151,20 +148,21 @@ def _near_pin_findings(site_key: str, near: Sequence[Building], params: SiteChec
     return out
 
 
-def _industrial_land_is_not_a_neighbor(
+def _untyped_on_business_land(
     buildings: list[Building], parcels: Sequence[RawParcel], frame: SiteFrame
 ) -> list[Building]:
-    """Businesses and untyped buildings on industrial parcels are not mapped (design §4.2).
+    """Untyped buildings on commercial or industrial parcels are not homes (design §4.2).
 
-    Homes keep their use: a house on industrial land is still somebody's home.
+    A building FEMA or Overture calls a house keeps its use: a house on business land is still
+    somebody's home. Only buildings with no type, which §4.2 might otherwise count as homes, change.
     """
-    industrial = [frame.to_local(p.geometry) for p in parcels if p.land_use == "industrial"]
-    if not industrial:
+    business = [frame.to_local(p.geometry) for p in parcels if p.land_use in ("industrial", "commercial")]
+    if not business:
         return buildings
-    tree = STRtree(industrial)
+    tree = STRtree(business)
     out: list[Building] = []
     for b in buildings:
-        if b.use in ("workplace", "unknown") and len(tree.query(b.centroid, predicate="intersects")):
+        if b.use == "unknown" and len(tree.query(b.centroid, predicate="intersects")):
             b = Building(b.id, b.source, b.footprint, "ignore")
         out.append(b)
     return out
@@ -185,7 +183,7 @@ def assess(
 
     excluded = [frame.to_local(g) for g in inputs.excluded_areas] + excluded_areas(corrections)
     merged = merge_buildings(inputs.buildings, frame, params, excluded, search_area)
-    merged = _industrial_land_is_not_a_neighbor(merged, inputs.parcels, frame)
+    merged = _untyped_on_business_land(merged, inputs.parcels, frame)
     on_site: list[Building] = []
     if site is not None:
         # Buildings mostly inside the confirmed boundary are the site, not neighbors.
@@ -205,7 +203,8 @@ def assess(
 
     receptors = find_receptors(inputs.places, buildings, frame, params, site, search_area)
     receptor_buildings = {bid for r in receptors for bid in r.building_ids}
-    to_cluster = [b for b in rest if b.use in OCCUPIED_USES and b.id not in receptor_buildings]
+    # Only homes become neighbor findings; businesses are not mapped (decided 2026-12-17).
+    to_cluster = [b for b in rest if b.use == "home" and b.id not in receptor_buildings]
     points = np.array([[b.centroid.x, b.centroid.y] for b in to_cluster]).reshape(-1, 2)
     groups = group_buildings(points, params)
 
