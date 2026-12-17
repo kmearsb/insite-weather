@@ -33,7 +33,8 @@ def summarize(findings: Sequence[Finding], radius_m: float, from_boundary: bool 
         groups = "group" if len(homes) == 1 else "groups"
         parts.append(f"We found {n_homes} homes in {len(homes)} {groups} within {within}.")
         closest = min(homes, key=lambda f: f.distance_m)
-        parts.append(f"The closest are {_where(closest)}.")
+        verb = "is" if closest.home_count == 1 else "are"
+        parts.append(f"The closest {verb} {_where(closest)}.")
     else:
         parts.append(f"We found no homes within {within}.")
     if receptors:

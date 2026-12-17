@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 
 from shapely import Geometry
@@ -128,6 +128,8 @@ def run_site_check(
     """Run the check. In production `boundary` is the site's confirmed boundary (lon/lat)."""
     report = LoadReport()
     inputs = inputs if inputs is not None else load_inputs(lat, lon, sources, params, report, boundary)
+    if boundary is not None and inputs.boundary is None:
+        inputs = replace(inputs, boundary=boundary)
     t = time.perf_counter()
     result = assess(site_key, lat, lon, inputs, params, corrections)
     report.timings_s["assess"] = round(time.perf_counter() - t, 2)

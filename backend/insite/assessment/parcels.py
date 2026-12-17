@@ -4,12 +4,14 @@
 - ParcelParquet: a local extract written by save_parcels_extract().
 Other states need their own reader (county parcel services, or a paid nationwide source).
 
-Owner names and addresses identify people on residential parcels, so readers drop them there.
+Owner names and addresses identify people on homes and farms, so readers keep them only on
+commercial, industrial and public (exempt) parcels.
 """
 
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -40,8 +42,13 @@ def ma_land_use(code: str | None) -> LandUse | None:
     return MA_USE_CLASS.get(code[0], "other")
 
 
+# Owner names and addresses are kept only where the owner is a business or a public body.
+# Farms, forest land and anything unclassified can belong to a person, so they are dropped too.
+NAMED_LAND_USES = frozenset({"commercial", "industrial", "exempt"})
+
+
 def _public(owner: str | None, land_use: LandUse | None) -> str | None:
-    return None if land_use in (None, "residential", "mixed") else owner
+    return owner if land_use in NAMED_LAND_USES else None
 
 
 @dataclass
@@ -49,6 +56,7 @@ class MassGisParcels:
     url: str = MASSGIS_URL
     page_size: int = 2000
     timeout_s: float = 60.0
+    retries: int = 3
 
     @property
     def version(self) -> str:
@@ -76,9 +84,7 @@ class MassGisParcels:
                     "resultOffset": offset,
                     "resultRecordCount": self.page_size,
                 }
-                resp = client.get(f"{self.url}/query", params=params)
-                resp.raise_for_status()
-                data = resp.json()
+                data = self._get(client, params)
                 feats = data.get("features", [])
                 for f in feats:
                     if not f.get("geometry"):
@@ -100,6 +106,25 @@ class MassGisParcels:
                     break
                 offset += len(feats)
         return out
+
+    def _get(self, client: Any, params: dict[str, Any]) -> dict[str, Any]:
+        """One page, retried: the service drops connections now and then on long pulls."""
+        import httpx
+
+        for attempt in range(self.retries + 1):
+            try:
+                resp = client.get(f"{self.url}/query", params=params)
+                if resp.status_code < 500:
+                    resp.raise_for_status()
+                    data: dict[str, Any] = resp.json()
+                    return data
+                if attempt == self.retries:
+                    resp.raise_for_status()
+            except httpx.TransportError:
+                if attempt == self.retries:
+                    raise
+            time.sleep(2.0 * 2**attempt)
+        raise AssertionError("unreachable")
 
 
 @dataclass

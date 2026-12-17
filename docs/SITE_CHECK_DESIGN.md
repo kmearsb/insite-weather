@@ -1,14 +1,16 @@
 # Site check (neighborhood mapping): Technical Design
 
-**Status:** Draft v0.2 (first real-data run) · **Updated:** 2026-12-14 · **Implements:** [PRD](./PRD.md) §6.7, v1 layers · **Parent:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) §8
+**Status:** Draft v0.3 (site boundary first) · **Updated:** 2026-12-17 · **Implements:** [PRD](./PRD.md) §6.7, v1 layers · **Parent:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) §8
 
-The site check maps what is around a site and turns it into rules the hourly check can use. From the confirmed site pin it finds the homes and occupied buildings within 2 km, groups them into named clusters, finds schools, hospitals, child care, care homes and parks, works out which wind directions carry dust toward each, and measures how often that wind blows. This document is the detailed design for that feature; where it is more specific than the parent design, it wins.
+The site check maps what is around a site and turns it into rules the hourly check can use. It starts by agreeing the site's boundary with the user. From that boundary it finds the homes and occupied buildings within 2 km, groups them into named clusters, finds schools, hospitals, child care, care homes and parks, works out which wind directions carry dust toward each, and measures how often that wind blows. This document is the detailed design for that feature; where it is more specific than the parent design, it wins.
 
 ## 1. Scope
 
-**v1 (this design):** neighbor clusters, sensitive receptors, exposure sectors, wind history and wind rose, buildings that may be part of the site, exit roads (for the later mud check), user corrections, and the receptor boost used by the dust rule.
+**v1 (this design):** the site boundary (suggested from tax parcels, confirmed by the user), neighbor clusters, sensitive receptors, exposure sectors, wind history and wind rose, buildings that may be part of the site, exit roads (for the later mud check), user corrections, and the receptor boost used by the dust rule.
 
-**Not in v1:** site boundary from parcels, the AI sketch of on-site sources, the stormwater path, past-problems replay and satellite change checks (parent §8.6). Until the boundary exists, every distance and direction is measured from the confirmed pin.
+**Not in v1:** the AI sketch of on-site sources, the stormwater path, past-problems replay and satellite change checks (parent §8.6).
+
+**Boundary first.** Nothing around the site is mapped until its boundary is confirmed, because what counts as a neighbor depends on where the site ends. In Plymouth, measuring from the pin listed the site's own yard buildings as neighbors, and measuring from every parcel the owner held put homes 200 m away that are really 600 m from the working site.
 
 **Done means:**
 - A run for one site finishes in under 3 minutes and never blocks onboarding or alerts.
@@ -19,7 +21,11 @@ The site check maps what is around a site and turns it into rules the hourly che
 
 ```mermaid
 flowchart LR
-    PIN[Site pin confirmed<br/>or moved] --> RUN[site_assessment<br/>Modal function]
+    PIN[Site pin] --> SUG[Boundary suggested<br/>from tax parcels]
+    PARCELS[(Tax parcels)] --> SUG
+    SUG --> BND[Boundary confirmed<br/>by the user]
+    BND --> RUN[site_assessment<br/>Modal function]
+    PARCELS --> RUN
     FEMA[(FEMA buildings<br/>GeoParquet)] --> RUN
     OVT[(Overture buildings, places,<br/>roads, divisions)] --> RUN
     WIND[(URMA hourly wind,<br/>3 years)] --> RUN
@@ -43,12 +49,16 @@ The run writes findings; corrections are stored beside them; the `exposure_secto
 | Overture transportation | Road `segment` lines, `class`, `names.primary` | Same, `theme=transportation/type=segment` | ODbL (includes OSM) |
 | NOAA URMA (hourly 2.5 km analysis) | 10 m wind u/v (or speed and direction) at the site's grid point | dynamical.org Icechunk Zarr (`s3://dynamical-noaa-urma`); NOAA `noaa-urma-pds` GRIB2 as fallback | CC BY 4.0 (dynamical.org copy) |
 | Nearest ASOS station (development fallback only) | Hourly wind speed and direction | Iowa Environmental Mesonet ASOS archive | Public |
+| Tax parcels: Massachusetts | Polygon, `LOC_ID`, `USE_CODE` (first digit is the class: 1 residential, 3 commercial, 4 industrial, 9 exempt, 0 mixed), `USE_DESC`, `OWNER1`, `SITE_ADDR` | MassGIS Property Tax Parcels feature service, bbox query, 2,000 a page with retries | Public record |
+| Tax parcels: Santa Barbara County† | To be found: polygon, use code, owner | Unverified: the county's GIS parcel layer, or a paid nationwide source (Regrid) | Unverified† |
 
 Notes:
 - Overture place categories changed in the September 2026 release (`categories` was replaced by `taxonomy`). Category matching (§4.6) uses keyword rules over the place's own labels, so it survives small renames.
 - Most Overture footprints carry no `subtype` (97% in Plymouth). §4.2 says how they are treated.
 - A station-based wind rose is clearly labelled as such in the run record; production uses URMA.
 - **Checked on real data (Plymouth MA, 2026-12-14, Overture 2026-11-18.0):** FEMA's feature service and its `BUILD_ID` and `OCC_CLS` fields work as written; Overture road classes and building subtypes match the values used here; the IEM ASOS query (`report_type=3`) returns about 25,600 of 26,300 hours for 3 years. Plymouth has no Overture neighborhood polygons, so every name there comes from roads. Still unconfirmed: the dynamical.org URMA prefix and variable names.
+- **Parcels checked on real data (Plymouth MA, 2026-12-16):** MassGIS returns about 3,400 parcels for a 2 km search around a 39-acre site; the parcel under the pin was the quarry (use code 410, "Sand and Gravel Mining/Quarry"). Use classes are as recorded by the assessor: in Massachusetts most warehouses and offices in an industrial park are class 3 (commercial), not 4. The Santa Maria pilot needs a Santa Barbara County source, not yet checked†.
+- **Privacy:** parcel owner names and addresses identify people on homes. Readers and saved extracts keep them only on commercial, industrial and public (exempt) parcels, and drop them on homes, mixed use, farms and anything unclassified (they are needed to find the site owner's other parcels).
 - The Census geocoder has no match for some industrial addresses (300 Cherry St, Plymouth); Overture's address points (from MassGIS) did. Onboarding uses the pin the user confirms, so this only matters for test runs.
 
 ## 4. Pipeline
@@ -77,13 +87,20 @@ All steps after loading are pure functions in `insite/core/sitecheck/`. Every tu
 | `dust_speed_ms` | 6.71 (15 mph) | §4.8 |
 | `wind_years` | 3 | §4.8 |
 
+### 4.0 Site boundary
+
+1. **Suggest.** Load the tax parcels around the pin. The suggestion is **only the parcel under the pin** (the largest one, when condominium parcels are stacked). If the pin is in no parcel, the user draws the boundary.
+2. **Offer, never add.** Other parcels with the same owner within 2 km are listed as candidates, nearest first, with whether they touch the suggestion. Owners often hold vacant strips or unrelated land nearby; in Plymouth the owner held 11 parcels (89 acres), one of them a 1.7-acre undevelopable strip reaching toward a neighborhood. Owner names match after dropping punctuation and company words (Inc, LLC, Trust…), or when one name begins with the other ("TL Edwards" and "TL Edwards Family LLC"). A different company that shares a word, such as a dealership owned by "Edwards Acquisition LLC", is not offered.
+3. **Confirm.** The user (or the facility owner) confirms the suggestion, adds candidates, or draws or edits the outline. The confirmed boundary is stored on the site with its source and who confirmed it (§7). Only then does the rest of this pipeline run.
+4. **Quick look.** A run without a boundary (`--pin-only`, development only) measures from the pin and uses §4.3.
+
 ### 4.1 Coordinates
 
-Everything is projected to an **azimuthal equidistant projection centred on the pin**. In it, a point's distance from the origin is its true distance from the site and its angle is its true bearing, so distances, bearings and arcs need no further correction. Results are stored back in WGS 84.
+Everything is projected to an **azimuthal equidistant projection centred on the pin**. In it, distances and bearings are true to well under 1% within a few kilometres, so distances, bearings and arcs need no further correction. Results are stored back in WGS 84. With a boundary, every distance is measured from the boundary's edge, not the pin.
 
 ### 4.2 Buildings
 
-1. Load FEMA and Overture footprints that intersect the 2 km circle.
+1. Load FEMA and Overture footprints within 2 km of the boundary (of the pin, without one).
 2. Give each a **use**:
 
 | Use | FEMA `OCC_CLS` | Overture `subtype` |
@@ -99,10 +116,12 @@ Everything is projected to an **azimuthal equidistant projection centred on the 
 4. **Untyped footprints:** an Overture footprint with no subtype is first classed from its OSM `class` where it has one (house, apartments → home; school → school; garage, shed, barn → ignore). A building still `unknown` (including FEMA Unclassified) counts as a home only if its footprint is 50–500 m² and, when FEMA data is loaded, a known home lies 15–100 m from it. Otherwise it is dropped.
    - Why: FEMA lists every building over 450 sq ft, so an extra footprint is usually a garage or shed beside a house (closer than 15 m), or a canopy or store in a business area (no home within 100 m). In Plymouth, counting all of them made 208 extra "homes", including fake homes 0.1 mi from the site. A new house FEMA missed still counts, because it sits among other homes.
    - Without FEMA data there is no context, so size alone decides.
+5. **Industrial land is not a neighbor.** A `workplace` or `unknown` building whose centroid lies on an industrial parcel (class 4 in Massachusetts) is dropped, like FEMA Industrial buildings. Homes on industrial land are kept: a house is somebody's home whatever the zoning.
+6. **The site itself.** A building at least half inside the confirmed boundary is part of the site: it is counted (`buildings_on_site`) and never mapped as a neighbor. Places inside the boundary are not receptors.
 
-### 4.3 Possibly part of the site
+### 4.3 Possibly part of the site (pin-only runs)
 
-Buildings with any part within 150 m of the pin are listed as `possibly_on_site` and left out of clusters, whatever their use: a site's own plant and sheds are usually industrial, which §4.2 would otherwise drop. Footprints under 50 m² are not listed. Each is named by its distance in feet and direction ("Building near the pin, 430 ft NE"). The user confirms or rejects them on the Site page (§5).
+Only when there is no confirmed boundary: buildings with any part within 150 m of the pin are listed as `possibly_on_site` and left out of clusters, whatever their use: a site's own plant and sheds are usually industrial, which §4.2 would otherwise drop. Footprints under 50 m² are not listed. Each is named by its distance in feet and direction ("Building near the pin, 430 ft NE"). The user confirms or rejects them on the Site page (§5).
 
 ### 4.4 Clusters
 
@@ -115,8 +134,8 @@ Occupied buildings (`home`, `workplace`, `school`, `medical`) are clustered on t
 
 For each cluster:
 - **Kind:** `homes` if at least 60% of its buildings are homes, otherwise `workplaces`.
-- **Distance:** to its nearest building edge, since that is where dust arrives first.
-- **Direction:** bearing to its centroid, reported as a 16-point compass word.
+- **Distance:** from the nearest point of the boundary to its nearest building edge, since that is where dust leaves and arrives first.
+- **Direction:** bearing from the boundary's centroid to the cluster's centroid, reported as a 16-point compass word.
 - **Outline:** convex hull of its footprints, for the map.
 - **Counts:** buildings and homes.
 
@@ -140,7 +159,7 @@ From Overture places within 2 km, keeping `operating_status` not permanently clo
 
 ### 4.7 Exposure sectors
 
-For each finding, the bearings from the pin to every vertex of its footprints are collected. The **smallest arc that covers them all** is found (sort the bearings and drop the largest gap). It is widened by 15° on each side, then turned around by 180°, because wind direction is named for where the wind comes from. The result is stored as `sector_min_deg` and `sector_max_deg`, read clockwise, and may cross north (e.g. 350° → 20°).
+For each finding, the bearings **from every corner of the site boundary to every corner of the finding** are collected (both taken as convex hulls, which can only widen the sector, the strict direction). Without a boundary, the bearings run from the pin. A finding that touches the boundary gets every direction. The **smallest arc that covers them all** is found (sort the bearings and drop the largest gap). It is widened by 15° on each side, then turned around by 180°, because wind direction is named for where the wind comes from. The result is stored as `sector_min_deg` and `sector_max_deg`, read clockwise, and may cross north (e.g. 350° → 20°). On the map the sector is drawn as the wedge swept along the site's outline, so it starts at the boundary rather than at the pin.
 
 ### 4.8 Wind history
 
@@ -160,15 +179,15 @@ Workplace clusters end in "businesses" instead of "homes". Receptors use the pla
 
 ### 4.10 Exit roads
 
-Road segments for vehicles with any point within 300 m of the pin are stored with their names. The community report check uses them later to decide whether a mud report sits on a road leading from the site.
+Road segments for vehicles with any point within 300 m of the boundary (the pin, without one) are stored with their names. The community report check uses them later to decide whether a mud report sits on a road leading from the site.
 
 ### 4.11 Summary sentence
 
-Built from a template, so every number comes from code: "We found 61 homes in 4 groups within 1.2 mi. The closest are the Ridge Rd homes, 0.3 mi W. Sensitive places nearby: Ridgeview Elementary, 1.0 mi E." A name that already gives distance and direction ("Homes 0.6 mi NE") is not followed by them again. An LLM may rephrase it later; numbers are re-inserted after it returns.
+Built from a template, so every number comes from code: "We found 61 homes in 4 groups within 1.2 mi. The closest are the Ridge Rd homes, 0.3 mi W. Sensitive places nearby: Ridgeview Elementary, 1.0 mi E." A name that already gives distance and direction ("Homes 0.6 mi NE") is not followed by them again. With a boundary, the range reads "within 1.2 mi of the site", and a single house reads "The closest is…". An LLM may rephrase it later; numbers are re-inserted after it returns.
 
 ### 4.12 Run record
 
-Each run stores its status (`running`, `done`, `partial`, `failed`), parameter version, data versions (Overture release, FEMA file date, wind source and period), timings and counts, so a finding can always be traced to what produced it.
+Each run stores its status (`running`, `done`, `partial`, `failed`), parameter version, data versions (Overture release, FEMA file date, parcel source, wind source and period), the boundary it measured from, timings and counts, so a finding can always be traced to what produced it.
 
 ## 5. Corrections
 
@@ -196,11 +215,12 @@ def receptor_boost(tier: Tier, wind_speed_ms: float, wind_from_deg: float,
 
 Same tables as the parent design (§10), with these columns made explicit:
 
-The migration is `supabase/migrations/20261215000100_site_check.sql` (it builds on `20261215000000_core_sites.sql`). In outline:
+The migrations are `supabase/migrations/20261215000100_site_check.sql` and `20261215000200_site_boundary.sql` (they build on `20261215000000_core_sites.sql`). In outline:
 
 | Table or view | Holds |
 |---|---|
-| `assessment_runs` | One row per run: status, parameter version and values, data versions, wind rose, exit roads, summary, stats, warnings, start and finish times |
+| `sites` (added columns) | `boundary` (MultiPolygon), `boundary_source` (`parcels` or `drawn`), `boundary_parcel_ids`, `boundary_confirmed_at`, `boundary_confirmed_by`. A boundary cannot be stored unconfirmed |
+| `assessment_runs` | One row per run: the boundary it measured from (null for the pin), status, parameter version and values, data versions, wind rose, exit roads, summary, stats, warnings, start and finish times |
 | `receptor_clusters` | One row per finding of a run: kind, name, status (with corrections up to that run applied), `user_added`, counts, outline and centroid (`geography`), distance, bearing, compass word, sector, exposure and dust shares, source, and the run's stable `finding_key` |
 | `assessment_corrections` | Append-only (a trigger refuses updates and deletes). `value` keeps a GeoJSON snapshot of the target's outline, so the next run can find it again; an added finding also stores its computed distance and sector |
 | `exposure_sectors` (view) | The current run's findings that can receive dust, minus anything removed, with names and statuses from corrections made since that run, plus findings added since. `security_invoker`, so row-level security on the tables applies |
@@ -222,12 +242,14 @@ backend/insite/core/sitecheck/     pure, no I/O
   facts.py         distance, direction and sector for any outline
   boost.py         receptor_boost
   summary.py       summary sentence
+  boundary.py      the boundary suggestion from parcels; owner matching
   assess.py        the whole check, from loaded inputs to findings
   model.py         dataclasses shared by the above
 backend/insite/assessment/        I/O
   overture.py      DuckDB queries against a pinned Overture release
   fema.py          GeoParquet reader; feature-service reader for development
   wind.py          URMA Zarr reader; ASOS station reader (development)
+  parcels.py       MassGIS parcel reader; parcel extracts (owner names dropped on homes)
   fixtures.py      synthetic neighborhood for offline runs and tests
   pipeline.py      run_site_check(site, sources) → AssessmentResult
   output.py        GeoJSON, run JSON and HTML map preview
@@ -242,16 +264,24 @@ supabase/migrations/              core sites tables and the site check tables
 cd backend
 uv sync
 uv run insite-sitecheck --demo --out out/demo                      # offline, synthetic neighborhood
-uv run insite-sitecheck --lat 34.9530 --lon -120.4357 --out out/smx \
-    --fema data/fema_CA.parquet --overture-release 2026-09-23.1 --wind iem:SMX \
-    --extract data/extracts/smx
+
+# Step 1: suggest a boundary (writes boundary.geojson and boundary_candidates.geojson)
+uv run insite-sitecheck --lat 41.96287 --lon -70.71036 --parcels massgis --suggest-boundary --out out/ply-b
+
+# Step 2: once confirmed, map from it (parcel ids, or --boundary FILE for an edited outline)
+uv run insite-sitecheck --lat 41.96287 --lon -70.71036 --parcels massgis \
+    --boundary-parcels F_870480_2812272 --fema-service --overture-release 2026-11-18.0 \
+    --wind iem:PYM --extract data/extracts/ply --out out/ply
 ```
 
-Each run writes `findings.geojson`, `run.json`, `summary.txt` and `map.html` (a preview that opens in a browser). Real-data runs need network access to the hosts in §3, plus DuckDB's `spatial` and `httpfs` extensions, which DuckDB downloads on first use. The FEMA file comes from `uv run geo-build --source <state .gdb.zip> --out data/fema_CA.parquet --state CA`. `--extract DIR` saves everything the run read (Overture rows, FEMA buildings, the wind series) to DIR, so later runs and golden tests work offline:
+A real run without `--boundary`, `--boundary-parcels` or `--pin-only` stops and asks for the boundary first.
+
+Each run writes `findings.geojson`, `run.json`, `summary.txt` and `map.html` (a preview that opens in a browser). Real-data runs need network access to the hosts in §3, plus DuckDB's `spatial` and `httpfs` extensions, which DuckDB downloads on first use. The FEMA file comes from `uv run geo-build --source <state .gdb.zip> --out data/fema_CA.parquet --state CA`. `--extract DIR` saves everything the run read (Overture rows, FEMA buildings, parcels, the wind series and the boundary) to DIR, so later runs and golden tests work offline:
 
 ```
 uv run insite-sitecheck --lat 41.96287 --lon -70.71036 --overture-release 2026-11-18.0 --overture-base DIR \
-    --fema DIR/fema.parquet --wind file:DIR/wind.npz --out out/rerun
+    --fema DIR/fema.parquet --parcels DIR/parcels.parquet --wind file:DIR/wind.npz \
+    --boundary DIR/boundary.geojson --out out/rerun
 ```
 
 Use a current Overture release (list `s3://overturemaps-us-west-2/release/`); 2026-09-23.1 is the first with the `taxonomy` place categories.
@@ -262,12 +292,13 @@ Use a current Overture release (list `s3://overturemaps-us-west-2/release/`); 20
 |---|---|
 | Geometry | Bearings and compass words at known points; arcs that cross north; widening and turning sectors around |
 | Clustering | Synthetic grids: separate neighborhoods stay apart, a ring of houses around the pin splits by sector, scattered rural homes group by sector and band |
+| Boundary | Owner matching; the suggestion is only the parcel under the pin, with same-owner candidates; distances and sectors from the boundary edge; the sector drawn along the site; on-site buildings dropped; businesses on industrial parcels dropped and homes kept; parcel extracts never keep names on homes; the command line refuses to map before a boundary |
 | Buildings and receptors | Use mapping, the FEMA-first merge, untyped footprints, place matching and its exclusions, dedupe |
 | Names | Division beats road; road suffixes; fallback; duplicate names |
 | Wind | Rose counts and shares on a hand-built series, including calm hours and directions on sector edges |
 | Corrections and boost | Carry-over by overlap; removed findings ignored; boost only moderate → high and only above 8 mph |
 | Pipeline | The synthetic neighborhood end to end, compared with expected findings |
-| Real data | Golden runs from frozen extracts in `backend/tests/data/`. Done: Plymouth MA (an industrial yard by Route 3, about 900 KB). To do: the 3 pilot sites |
+| Real data | Golden runs from frozen extracts in `backend/tests/data/`. Done: Plymouth MA (a quarry by Route 3, measured from its confirmed parcel, about 1.8 MB with parcels). To do: the 3 pilot sites |
 
 ## 11. Cost and performance
 
@@ -280,12 +311,15 @@ A 2 km Overture query reads only the row groups that overlap the site (a few MB)
 3. Is 75 m the right chaining distance for pilot neighborhoods, and is 45° the right split? Tune on the 3 pilot sites.
 4. Should workplaces (offices, shops) count toward the receptor boost, or only homes and sensitive receptors? v1 counts both.
 5. FEMA state files on the Volume, or the feature service per site (parent open question 8)?
-6. **The boost needs a distance limit.** In Plymouth, homes and receptors within 2 km surround the site: their sectors cover 97% of the compass, so the boost would turn 98% of windy moderate hours into high, which is the same as alerting on high every time. Limited to findings within 800 m (0.5 mi), it applies in 16% of windy hours (73% if workplaces count); within 1,200 m, 60% (95%). Proposal: keep mapping to 2 km for the Site page, but boost only for findings within a set distance, and decide question 4 at the same time.
+6. **The boost needs a distance limit.** (Numbers below were measured from the pin, before the boundary; measured from the quarry parcel's edge, findings are up to 200 m closer and sectors wider, so coverage is higher still.) In Plymouth, homes and receptors within 2 km surround the site: their sectors cover 97% of the compass, so the boost would turn 98% of windy moderate hours into high, which is the same as alerting on high every time. Limited to findings within 800 m (0.5 mi), it applies in 16% of windy hours (73% if workplaces count); within 1,200 m, 60% (95%). Proposal: keep mapping to 2 km for the Site page, but boost only for findings within a set distance, and decide question 4 at the same time.
+7. **Parcel data outside Massachusetts.** Santa Barbara County's parcel layer (use codes, owner field, terms of use) is unverified†. Without parcels, the user draws the boundary and the industrial-land rule (§4.2) does not apply.
+8. **Should a site's boundary be confirmed by the facility owner, not only the user who set it up** (for example a consultant)? v1 records who confirmed it.
 
 ## 13. Build plan
 
 1. **Done (branch `site-check`):** pure logic with tests, the offline demo on a synthetic neighborhood, the Overture/FEMA/wind readers, the command line with GeoJSON and map outputs, the migrations, and saving runs and corrections (tested against local Postgres with PostGIS).
-2. **Real readers:** first run done on a test site (Plymouth MA, 2026-12-14): readers confirmed, untyped-footprint and near-pin rules fixed, receptor labels tuned, golden test frozen. Still to do: the Santa Maria pilot site, and the boost distance limit (question 6).
+2. **Real readers:** first run done on a test site (Plymouth MA, 2026-12-14): readers confirmed, untyped-footprint and near-pin rules fixed, receptor labels tuned, golden test frozen.
+   - **Boundary first (2026-12-16/17, done on `site-check`):** boundary suggested from MassGIS parcels and confirmed before mapping; distances and sectors from the boundary; industrial land not mapped; migration for the boundary columns; Plymouth golden test re-frozen from the confirmed quarry parcel. Still to do: the Santa Maria pilot site with a Santa Barbara County parcel source (question 7), and the boost distance limit (question 6).
 3. **Modal and API:** the `site_assessment` function and API routes for findings, corrections and re-runs.
-4. **Site page:** map, findings list, corrections (design boards 6.1–6.4).
+4. **Site page:** boundary step first (suggested parcels, candidates to add, draw or edit, confirm), then map, findings list, corrections (design boards 6.1–6.4).
 5. **Hourly check:** the receptor boost wired into dust evaluation.

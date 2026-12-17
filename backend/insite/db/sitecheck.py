@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID
 
 import psycopg
-from shapely import from_geojson, to_geojson
+from shapely import Geometry, from_geojson, to_geojson
 from shapely.geometry import mapping
 
 from insite.core.sitecheck.corrections import Correction
@@ -43,8 +43,12 @@ def save_assessment(
     reason: str,
     result: Assessment,
     started_at: datetime,
+    boundary: Geometry | None = None,
 ) -> UUID:
-    """Write one run and its findings in a single transaction; returns the run id."""
+    """Write one run and its findings in a single transaction; returns the run id.
+
+    `boundary` is the confirmed site boundary the run measured from (lon/lat), or None for the pin.
+    """
     frame = SiteFrame(lat, lon)
     exit_roads = [
         {
@@ -59,8 +63,12 @@ def save_assessment(
         cur.execute(
             """insert into public.assessment_runs
                  (site_id, reason, status, params_version, params, data_versions, wind_rose, exit_roads,
-                  summary, stats, warnings, started_at, finished_at)
-               values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now()) returning id""",
+                  summary, stats, warnings, started_at, finished_at, boundary)
+               values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now(),
+                       extensions.st_setsrid(
+                         extensions.st_multi(extensions.st_geomfromgeojson(%s)), 4326
+                       )::extensions.geography)
+               returning id""",
             (
                 site_id,
                 reason,
@@ -74,6 +82,7 @@ def save_assessment(
                 json.dumps(result.stats),
                 result.warnings,
                 started_at,
+                None if boundary is None else json.dumps(mapping(boundary)),
             ),
         )
         run_id: UUID = cur.fetchone()[0]  # type: ignore[index]

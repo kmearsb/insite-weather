@@ -116,7 +116,7 @@ def _extract(sources: Sources, lat: float, lon: float, bbox: Bbox, dest: Path) -
         from .parcels import ParcelParquet, save_parcels_extract
 
         n = save_parcels_extract(sources.parcels.parcels(bbox), dest / "parcels.parquet", sources.parcels.version)
-        print(f"Saved parcels: {n:,} (owner names and addresses kept only for non-residential parcels)")
+        print(f"Saved parcels: {n:,} (owner names and addresses kept only for business and public parcels)")
         sources.parcels = ParcelParquet(dest / "parcels.parquet")
     if sources.wind is not None:
         from .wind import WindFile, save_wind

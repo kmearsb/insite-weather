@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from shapely import Geometry, union_all
+from shapely.affinity import translate
 from shapely.geometry import Point, Polygon, mapping, shape
 
 from insite.core.sitecheck.geo import COMPASS_16, Arc, SiteFrame, miles_label
@@ -37,6 +38,21 @@ def wedge(arc: Arc, radius_m: float, steps: int = 24) -> Polygon:
     return Polygon(pts)
 
 
+def sector_area(arc: Arc, radius_m: float, site: Geometry | None = None) -> Geometry:
+    """The ground the wind crosses on its way to a finding: a wedge from the pin, or, with a
+    boundary (local metres), the wedge swept along the site's outline."""
+    if site is None:
+        return wedge(arc, radius_m)
+    hull = site.convex_hull
+    if arc.is_full:
+        return hull.buffer(radius_m, quad_segs=16)
+    w = wedge(arc, radius_m)
+    corners = list(hull.exterior.coords) if hasattr(hull, "exterior") else list(hull.coords)
+    swept = union_all([translate(w, x, y) for x, y, *_ in corners])
+    # Both shapes are convex below 180°, so the hull is exactly their Minkowski sum.
+    return swept.convex_hull if arc.width_deg <= 180.0 else swept
+
+
 def _finding_props(f: Finding) -> dict[str, Any]:
     return {
         "id": f.id,
@@ -63,6 +79,7 @@ def to_geojson(
     result: Assessment, lat: float, lon: float, site_name: str, boundary: Geometry | None = None
 ) -> dict[str, Any]:
     frame = SiteFrame(lat, lon)
+    site = frame.to_local(boundary) if boundary is not None else None
     feats: list[dict[str, Any]] = [
         {"type": "Feature", "geometry": mapping(Point(lon, lat)), "properties": {"layer": "site", "name": site_name}}
     ]
@@ -78,12 +95,15 @@ def to_geojson(
         )
         if f.kind != "possibly_on_site":
             toward = f.sector.turned(180.0)
-            far = max(math.hypot(x, y) for x, y in f.outline.exterior.coords)
+            if site is None:
+                far = max(math.hypot(x, y) for x, y in f.outline.exterior.coords)
+            else:
+                far = max(site.distance(Point(x, y)) for x, y in f.outline.exterior.coords)
             radius = max(300.0, far + 100.0)
             feats.append(
                 {
                     "type": "Feature",
-                    "geometry": mapping(frame.to_wgs84(wedge(toward, radius))),
+                    "geometry": mapping(frame.to_wgs84(sector_area(toward, radius, site))),
                     "properties": {"layer": "sector", "finding_id": f.id},
                 }
             )

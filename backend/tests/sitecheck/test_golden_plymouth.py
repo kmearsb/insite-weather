@@ -1,8 +1,12 @@
 """Golden run on real data: 300 Cherry St, Plymouth MA, an industrial yard by Route 3.
 
+The site boundary is the parcel under the pin, F_870480_2812272 (360 Cherry St, a sand and
+gravel quarry, 38.7 acres), as confirmed in the 2026-12-16 review. Distances run from its edge.
+
 Inputs are frozen in tests/data/plymouth (Overture 2026-11-18.0 rows, FEMA USA Structures
-from the feature service, and 3 years of KPYM wind from the IEM archive, all pulled on
-2026-12-14 with `insite-sitecheck --extract`). The run needs no network.
+from the feature service, MassGIS tax parcels, and 3 years of KPYM wind from the IEM archive,
+all pulled on 2026-12-17 with `insite-sitecheck --boundary-parcels F_870480_2812272 --extract`).
+The run needs no network.
 
 expected.json is the reviewed output. After an intended change, regenerate it with
     INSITE_UPDATE_GOLDEN=1 uv run pytest tests/sitecheck/test_golden_plymouth.py
@@ -20,7 +24,9 @@ import pytest
 pytest.importorskip("duckdb")
 
 from insite.assessment.fema import FemaParquet
+from insite.assessment.output import read_boundary
 from insite.assessment.overture import OvertureSource
+from insite.assessment.parcels import ParcelParquet
 from insite.assessment.pipeline import Sources, run_site_check
 from insite.assessment.wind import WindFile
 from insite.core.sitecheck.model import RECEPTOR_KINDS
@@ -36,8 +42,9 @@ def result():  # type: ignore[no-untyped-def]
         overture=OvertureSource("2026-11-18.0", str(DATA)),
         fema=FemaParquet(DATA / "fema.parquet"),
         wind=WindFile(DATA / "wind.npz"),
+        parcels=ParcelParquet(DATA / "parcels.parquet"),
     )
-    return run_site_check("plymouth-golden", LAT, LON, sources)
+    return run_site_check("plymouth-golden", LAT, LON, sources, boundary=read_boundary(DATA / "boundary.geojson"))
 
 
 def snapshot(result) -> dict[str, object]:  # type: ignore[no-untyped-def]
@@ -71,18 +78,21 @@ def test_matches_reviewed_output(result) -> None:  # type: ignore[no-untyped-def
 
 
 def test_review_conclusions(result) -> None:  # type: ignore[no-untyped-def]
-    """What the 2026-12-14 review settled, stated so a regression names itself."""
+    """What the 2026-12-14 and 2026-12-16 reviews settled, stated so a regression names itself."""
     by_name = {f.name: f for f in result.findings}
     assert result.status == "done"
 
-    # No fake homes in the industrial park: the closest homes are the Plymouth Rock Ter ones.
+    # No fake homes in the industrial park. The closest homes are real houses on single-family
+    # parcels: one on Smelt Pond Rd 0.3 mi W, then Plymouth Rock Ter about 600 m NE of the quarry's
+    # edge (790 m from the pin; the 200 m once reported was to a separate vacant parcel).
     homes = sorted((f for f in result.findings if f.kind == "homes"), key=lambda f: f.distance_m)
-    assert homes[0].name == "Plymouth Rock Ter homes" and homes[0].distance_m > 700
+    assert homes[0].name == "Smelt Pond Rd home" and homes[0].distance_m > 500
+    assert 560 < by_name["Plymouth Rock Ter homes"].distance_m < 640
 
-    # The industrial buildings in the yard are offered as possibly part of the site.
-    near = [f for f in result.findings if f.kind == "possibly_on_site"]
-    assert len(near) >= 4 and all(f.name.startswith("Building near the pin, ") for f in near)
-    assert len({f.name for f in near}) == len(near)
+    # The yard's own buildings are the site: nothing is left "possibly part of the site".
+    assert result.stats["buildings_on_site"] >= 5
+    assert not [f for f in result.findings if f.kind == "possibly_on_site"]
+    assert "of the site" in result.summary
 
     receptors = {(f.kind, f.name) for f in result.findings if f.kind in RECEPTOR_KINDS}
     assert ("school", "Starboard Academy") in receptors
