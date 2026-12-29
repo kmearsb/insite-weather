@@ -1,6 +1,6 @@
 # InSite Weather: Product Requirements
 
-**Status:** Draft v0.6 · **Updated:** 2026-12-16 · **Technical design:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) · **Roadmap:** [ROADMAP.md](./ROADMAP.md)
+**Status:** Draft v0.7 · **Updated:** 2026-12-28 · **Technical design:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) · **Roadmap:** [ROADMAP.md](./ROADMAP.md)
 
 † = assumption not in the original brief; needs confirmation.
 
@@ -88,7 +88,7 @@ Sensitivity setting: **Standard** alerts on high only; **Cautious** alerts on mo
 **Dust needs dry ground.** Dust alerts are allowed only once the ground has dried after rain:
 - A **dry-ground clock** tracks surface moisture at each site. Rain adds to it, up to 0.25 in. Each hour it dries by an amount set by temperature, humidity, wind and sunshine. Nothing dries at or below 32°F.
 - **Holds:** no dust alert within 24 h of ≥ 0.10 in of rain in any 24 h, or within 6 h of lighter measurable rain. The clock can make the wait longer, never shorter.
-- In dry weather alerts can return 24 h after a soaking rain; in cool, cloudy weather it can take 4–5½ days, or until a thaw.
+- In dry weather alerts can return 24 h after a soaking rain; in cool, cloudy weather it can take 5–5½ days, or until a thaw.
 - Relative humidity is logged but is not a trigger.
 - If the alert window is at or below 32°F, the text says "use your cold-weather dust control" instead of "water".
 
@@ -96,7 +96,7 @@ Sensitivity setting: **Standard** alerts on high only; **Cautious** alerts on mo
 
 **Add-ons**
 - **First storm:** when a moderate or high stormwater event follows ≥ 30 days without measurable rain, the alert adds "First storm in a while: expect dirtier runoff; check BMPs first."†
-- **Permit profile** (should have): EPA CGP, California CGP, California IGP, federal or state MSGP, or none. It adds the matching reminder, e.g. "Pre-storm inspection due by Thu 3 pm" or "0.31 in fell at KSMX; post-storm inspection due within 24 h." Reminders based on station data never claim to satisfy the permit.
+- **Permit profile** (should have): EPA CGP, California CGP, California IGP, federal or state MSGP, or none. It adds the matching reminder, e.g. "Pre-storm inspection due by Thu 3 pm" or "0.31 in fell at KOAK; post-storm inspection due within 24 h." Reminders based on station data never claim to satisfy the permit.
 - **NWS cross-check:** an active Blowing Dust Advisory, Wind Advisory or High Wind Warning for the site raises an existing dust event to high.†
 - **Severe stormwater** (next): forecast 24-hour rain at or above the site's 2-year, 24-hour storm (NOAA precipitation frequency data). The alert warns that sediment basins may overflow and, at sites that store fuel or oil, asks for a containment check.
 
@@ -263,7 +263,7 @@ Many sites are small, family-owned and wary of new technology, especially anythi
 
 | Stage | Who | What they see |
 |---|---|---|
-| 1. Pilot | Santa Maria and a few family-owned sites from the founder's consulting network, free for feedback | Texts and a monthly PDF (level 0) |
+| 1. Pilot | A few family-owned Bay Area sites (to be chosen†), free for feedback | Texts and a monthly PDF (level 0) |
 | 2. Consultant channel | Consultants and their clients | Consultant dashboard, signed reports (level 1) |
 | 3. Opt-in automation | Willing sites and large operators | Photo replies, auto-logging, sensors (level 2) |
 | 4. Platform | National operators, municipalities, regulators | Portfolio view, API, community reports and regulator view (level 3, §6.8) |
@@ -286,7 +286,7 @@ Each stage is built so the next one is a setting, not a rebuild: suggestions wit
 
 **Open product questions**
 1. Final name and domain (`insiteweather.com`)?
-2. Which §6.2 defaults should change after consultant review and a backtest against 2–3 years of Santa Maria (KSMX) data (target: ≤ 4 alerts a month per site)? The dry-ground clock's holds, 0.25 in cap and drying rate need the same check.
+2. Which §6.2 defaults should change after consultant review and a backtest against 2–3 years of data from the stations nearest the Bay Area pilot sites (target: ≤ 4 alerts a month per site)? The dry-ground clock's holds, 0.25 in cap and drying rate need the same check.
 3. Should severe stormwater be a third tier or a line added to a high alert?
 4. Log in with username, email, or both?
 5. Should a `NOTNEEDED` reply count as a compliance entry?

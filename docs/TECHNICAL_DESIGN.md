@@ -315,7 +315,7 @@ Templates live in `insite/messaging/templates.py`; permit reminders come from `i
 | Any stormwater alert | "Sweep site exits and check the tracking pad." |
 | First storm (no measurable rain for ≥ 30 days, from `ground_state`) | "First storm in a while: expect dirtier runoff; check BMPs first." |
 | Permit `ca_cgp`, high event | "Pre-storm inspection due before Thu 3 pm." |
-| Permit `epa_cgp`, `post_storm` | "0.31 in fell at KSMX. If your permit requires a post-storm inspection, it's due by Fri 9 am." |
+| Permit `epa_cgp`, `post_storm` | "0.31 in fell at KOAK. If your permit requires a post-storm inspection, it's due by Fri 9 am." |
 | Permit `ca_igp`, moderate or higher inside operating hours | "Have the sampling crew ready." |
 
 A test renders every template with worst-case values and asserts GSM-7 encoding and ≤ 306 characters (2 segments). If the extra lines don't fit, they are dropped from the text in a fixed order (permit, first storm, loose material) and kept in the email copy.

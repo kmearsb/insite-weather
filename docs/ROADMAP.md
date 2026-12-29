@@ -8,7 +8,7 @@ The build phases below serve four market stages ([PRD §9](./PRD.md)). Customers
 
 | Stage | Build phases | Customers | AI level |
 |---|---|---|---|
-| 1. Pilot | 0–4 | Santa Maria and a few family-owned sites | 0: internal only |
+| 1. Pilot | 0–4 | A few family-owned Bay Area sites (to be chosen†) | 0: internal only |
 | 2. Consultant channel | Next | Consultants and their clients | 1: drafts signed by a person |
 | 3. Opt-in automation | Next | Willing sites, large operators | 2: photo checks, auto-logging, sensors |
 | 4. Platform | Later | National operators, municipalities, regulators | 3: API and agents |
@@ -31,7 +31,7 @@ The build phases below serve four market stages ([PRD §9](./PRD.md)). Customers
 - [ ] Post-event verification (observed / not observed / indeterminate)
 - [ ] Outcome record for every alert: what was done, when, how it was confirmed, and what followed (complaints, inspections), kept with the alert's compliance record
 - [ ] Backtesting CLI against NOAA historical data for pilot locations: alerts per month (target ≤ 4 per site), and the clock compared with the old 48-hour gate
-- [ ] Consultant review of the threshold defaults; confirm each pilot site's permit type and air-district dust rule
+- [ ] Consultant review of the threshold defaults; confirm each pilot site's permit type and which Bay Area Air District dust rules apply (Regulation 6-1, trackout Rule 6-6)
 
 ## Phase 2: Messaging (2–3 weeks)
 

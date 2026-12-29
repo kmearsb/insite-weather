@@ -54,18 +54,20 @@ NWS gridpoint wind comes in km/h. Convert at ingest, as `insite/weather` already
   - Several California air districts define high wind as instantaneous gusts above 25 mph: South Coast AQMD Rule 403 and Rule 1157 (aggregate plants), Antelope Valley Rule 403, and Mojave Desert Rule 403.
   - Maricopa County Rule 312 defines a wind event as a 60-minute average above 25 mph.
   - Utah's opacity limits stop applying above 25 mph, provided controls are in place.
-- **15 mph sustained means water more.** Santa Barbara County APCD, which covers the pilot site in Santa Maria, says watering frequency should increase when sustained wind exceeds 15 mph. It also says earthmoving should be minimized above 25 mph.
+- **20 mph average means stop digging (Bay Area, the pilot region).** The Bay Area Air District's 2022 CEQA guidelines list, as a basic practice for construction (Table 5-2, B-6), suspending excavation, grading and demolition when average wind speeds exceed 20 mph. This is guidance applied through project approvals, not a rule for every site.
+- **The Bay Area dust rule is about visible dust, not wind speed.** For permitted bulk material sites handling more than 10 tons a year, Regulation 6-1-307 (2018 text; confirm it is current†) prohibits visible dust that crosses the property line, or that is larger than 5 ft at 10% opacity for more than 3 minutes in an hour. Section 6-1-506 requires checks at least once each workday, and twice when wind blows from a source toward a property line within 1,000 ft, with records kept two years.
+- **15 mph sustained means water more.** Santa Barbara County APCD (outside the pilot region) says watering frequency should increase when sustained wind exceeds 15 mph. It also says earthmoving should be minimized above 25 mph.
 - **The physics agrees.** AP-42 §13.2 says wind erosion of exposed surfaces starts at wind speeds above roughly 12 mph.
 - **The National Weather Service (NWS) uses the same line for blowing dust.** Its blowing dust advisories and warnings usually need winds of 25 mph or more.
 
 **What this gives the tiers.**
 
 - **Sourced:**
-  - Moderate, sustained 15 mph: Santa Barbara County APCD.
+  - Moderate, sustained 15 mph: Santa Barbara County APCD. No Bay Area source found for 15 mph; check it in the backtest and consultant review†.
+  - High, sustained 20 mph: Bay Area Air District construction guidance (average wind).
   - High, gusts 25 mph: the air-district rules above.
 - **Judgment:**
   - Moderate, gusts 20 mph: one step below the regulators' "high wind" line.
-  - High, sustained 20 mph: kept from the PRD. Sustained 20 mph almost always comes with gusts over 25 mph anyway.
 
 ### 2.2 Why drop the relative humidity (RH) gate
 
@@ -73,7 +75,7 @@ NWS gridpoint wind comes in km/h. Convert at ingest, as `insite/weather` already
   - In semi-arid field data with wind above 4 m/s, dust concentration peaked near 25% RH and fell as humidity rose (Csavina et al. 2014).
   - Other field and wind-tunnel work shows that the wind speed needed to lift dust rises and falls with RH rather than in one direction. In some tests it drops as RH climbs from about 40% to 65%.
 - **Air humidity misses most site dust.** At an aggregate site, most dust comes from trucks and loaders on haul roads and stockpiles. That dust depends on the moisture of the surface (rain or watering), not of the air.
-- **The gate would silence real events.** A coastal site such as Santa Maria can have windy afternoons with RH above 45%. Under the current gate it would get no alert at all on those days.
+- **The gate would silence real events.** A coastal Bay Area site can have windy afternoons with RH above 45%. Under the current gate it would get no alert at all on those days.
 - **Recommendation:** remove RH from the trigger. Keep logging it so that calibration can test it later.
 
 ### 2.3 Dry-ground clock (replaces the fixed 48 h gate)
@@ -126,18 +128,18 @@ NWS gridpoint wind comes in km/h. Convert at ingest, as `insite/weather` already
 | Weather after the rain | 0.01 in (sprinkle) | 0.10 in | 0.25 in or more |
 |---|---|---|---|
 | Desert summer, clear (Las Vegas, Jul) | **6 h** (1 h) | **24 h** (5 h) | **24 h** (9 h) |
-| Santa Maria, dry offshore wind (Nov) | **6 h** (2 h) | **24 h** (7 h) | 27 h |
-| Santa Maria spring, windy, clear (Apr) | **6 h** (3 h) | **24 h** (8 h) | 29 h |
-| Santa Maria winter, cloudy (Jan) | **6 h** (5 h) | 36 h | 106 h |
+| Bay Area, dry offshore wind (Nov) | **6 h** (3 h) | **24 h** (8 h) | 28 h |
+| Bay Area spring, windy, clear (Apr) | **6 h** (3 h) | **24 h** (8 h) | 30 h |
+| Bay Area winter, cloudy (Jan) | **6 h** (5 h) | 53 h | 127 h |
 | High plains winter, cold, dry, clear (Jan; freezing nights) | 7 h | 56 h | 132 h |
 | High plains, below freezing all day | stays damp until a thaw | same | same |
 
 Compared with a fixed 48 hours:
 
-- **In dry weather**, alerts come back about a day sooner, at 24–29 h.
+- **In dry weather**, alerts come back about a day sooner, at 24–30 h.
 - **In cool, cloudy or freezing weather:**
-  - After light rain, the result is close to 48 h (36–56 h).
-  - After a soaking rain, alerts stay off 2½–3½ days longer (106–132 h), or until the ground thaws.
+  - After light rain, the result is close to 48 h (53–56 h).
+  - After a soaking rain, alerts stay off about 3½ days longer (127–132 h), or until the ground thaws.
 
 **Cold-weather caveats.**
 
@@ -199,7 +201,7 @@ Compared with a fixed 48 hours:
 
   The profile adds the right inspection or sampling reminder to an alert, for example:
   - "Pre-storm inspection due by Thu 3 pm"
-  - "Post-storm inspection due within 24 h; 0.31 in fell at KSMX"
+  - "Post-storm inspection due within 24 h; 0.31 in fell at KOAK"
 - **Stormwater alerts also cover track-out.** The action text includes "sweep site exits and check the tracking pad".
   - Wet weather is when mud is most easily tracked off a site.
   - Dry-weather track-out is dust, so the dust alert covers it.
@@ -258,7 +260,7 @@ Compared with a fixed 48 hours:
 
 ## 6. To validate before the pilot
 
-1. Backtest the dust and stormwater tiers against 2–3 years of Santa Maria (KSMX) observations.
+1. Backtest the dust and stormwater tiers against 2–3 years of observations from the stations nearest the Bay Area pilot sites.
    - Count alerts per month per site. The target is ≤ 4 a month.
    - Compare the dry-ground clock with the old 48-hour gate, and check both against PM10 readings from nearby monitors.
 2. Confirm each pilot site's permit type and the air-district dust rule that applies.
@@ -273,6 +275,7 @@ Compared with a fixed 48 hours:
 
 - South Coast AQMD: [Rule 403](https://www.aqmd.gov/docs/default-source/rule-book/rule-iv/rule-403.pdf), [Rule 1157](https://www.aqmd.gov/docs/default-source/rule-book/reg-xi/rule-1157.pdf), [Rule 403.1](https://www.aqmd.gov/docs/default-source/rule-book/rule-iv/rule-403-1.pdf)
 - [Antelope Valley AQMD Rule 403](https://www.avaqmd.ca.gov/files/b6046ee22/AV403+2010+20+Apr+reformatted.pdf); [Mojave Desert AQMD Rule 403](https://mdaqmd.ca.gov/home/showpublisheddocument/650/636305698521900000)
+- Bay Area Air District: [2022 CEQA Guidelines, Chapter 5](https://www.baaqmd.gov/~/media/files/planning-and-research/ceqa/ceqa-guidelines-2022/ceqa-guidelines-chapter-5-project-air-quality-impacts_final-pdf.pdf), [Regulation 6, Rule 1 (2018)](https://www.baaqmd.gov/~/media/dotgov/files/rules/archive-2018-regulation-6-rule-1/documents/rg0601-pdf.pdf?la=en)
 - [Santa Barbara County APCD, Fugitive Dust Control Measures (2025)](https://www.ourair.org/wp-content/uploads/Attachment-A-Fugitive-Dust-Control-Measures-2025.pdf)
 - [Maricopa County Rule 312](https://www.maricopa.gov/7030/Rule-312---Abrasive-Blasting); [Utah R307-309 instructions](https://documents.deq.utah.gov/legacy\compliance\air-quality\stationary-source\docs\2006\05May\FUGDUST-Ins.pdf)
 - EPA AP-42: [§13.2 Fugitive dust](https://www.epa.gov/sites/default/files/2020-10/documents/13.2_fugitive_dust_sources.pdf), [§13.2.2 Unpaved roads](https://gaftp.epa.gov/ap42/ch13/s021/final/c13s02-2_sept1998.pdf), [§13.2.1 moisture decisions](https://gaftp.epa.gov/ap42/ch13/s021/related/rel03_c13s0201.pdf)
