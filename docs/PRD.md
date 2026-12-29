@@ -1,6 +1,6 @@
 # InSite Weather: Product Requirements
 
-**Status:** Draft v0.8 · **Updated:** 2026-12-28 · **Technical design:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) · **Roadmap:** [ROADMAP.md](./ROADMAP.md)
+**Status:** Draft v0.9 · **Updated:** 2026-12-28 · **Technical design:** [TECHNICAL_DESIGN.md](./TECHNICAL_DESIGN.md) · **Roadmap:** [ROADMAP.md](./ROADMAP.md)
 
 † = assumption not in the original brief; needs confirmation.
 
@@ -114,8 +114,8 @@ The first is the Bay Area Air District's [Regulation 6-1-506](https://www.baaqmd
 What InSite does:
 - **Decides how many checks the day needs** from the wind forecast, the site boundary and the site's dust sources. Until those are mapped, or if the wind direction is unclear, it asks for two.
 - **Picks the time** when dust is most likely, within working hours.
-- **Sends one short text per check** on operating days only, naming the sources to look at: "Dust check due by 2pm: wind is toward your east fence. Look at the stockpiles and haul road. Reply CLEAR or DUST."† If a dust alert is due at the same time, they go out as one text.
-- **Logs the reply** with its time, the sources named and the wind. `DUST` gets a reply with the action to take.
+- **Sends one short text per check** on operating days only, naming the sources to look at: "Dust check due by 2pm: wind is toward your east fence. Look at the stockpiles and haul road. Reply CLEAR, or what you did (e.g. WATERED)."† If a dust alert is due at the same time, they go out as one text.
+- **Logs the reply** with its time, the sources named and the wind. If there was dust, the operator replies with the action taken, and the log records that action. InSite never asks "was there dust?" and never records `CLEAR` unless the operator sent it.
 
 **A person still has to look.** The rule calls for observing each source, so a forecast does not count as the check, and InSite never says it does. A camera on the main dust sources might be accepted later; that needs the Air District's agreement.†
 
@@ -138,7 +138,7 @@ Other weather-driven events are on the [roadmap](./ROADMAP.md): fire risk to com
 - `WATERED` → dust; `SWEPT` → stormwater; `DONE` → the only open event.
 - A valid reply logs the action, stops alerts for that event and sends a confirmation with a record ID.
 - If the reply is ambiguous or doesn't match an open event, answer with the open events and valid keywords.
-- `CLEAR` / `DUST` → an open required dust check (§6.2), only at sites that have them.
+- `CLEAR`, or an action such as `WATERED` → completes an open required dust check (§6.2), only at sites that have them. If a dust alert is also open, an action completes both; `CLEAR` completes only the check.
 - `STOP` / `START` / `HELP` follow carrier rules. `RECORDS` texts back a secure link.†
 - `REPORT` (any time, with an optional note) logs a community report the operator received by phone or in person. It goes through the same check as reports neighbors file themselves (§6.8).†
 
@@ -320,7 +320,7 @@ Each stage is built so the next one is a setting, not a rebuild: suggestions wit
 12. Will consultants recommend or resell InSite, and on what terms (referral, white label, wholesale)? Test with 5 consultant interviews before building the consultant dashboard.
 13. Does shadow mode convince skeptical owners? Test with 10 operator interviews and the first trials.
 14. Keeping each alert's outcome (what was done, how it was confirmed, what followed) is needed to tune alerts later. Confirm it fits the retention rule as part of the alert's compliance record.
-15. A `DUST` reply to a required check could be evidence of a violation. What should the log say, and what should operators be told before they turn checks on? Needs legal review.
+15. Is a required dust check log complete if it shows the sources checked and any action taken, but not whether dust was seen? The Bay Area rule asks for the sources and operations monitored. An action reply may still imply there was dust. Needs legal review before any operator turns checks on.
 
 ## 11. Milestones†
 
